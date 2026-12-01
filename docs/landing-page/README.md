@@ -22,7 +22,10 @@ pre-launch checklist. Update it whenever the landing page changes.
 
 - Skeptic's question: "How? And then what?"
 - Subheadline: "We serve residential compounds and buildings through their owners' association or the property owner. We visit, check cleaning, facilities and equipment, and send you every finding with photos."
-- Price and what it includes, right under the subheadline, because a visible price qualifies leads: from 170 SAR per unit per month, including daily cleaning, general maintenance of shared areas, 3 free maintenance visits a year for each unit, elevator maintenance, security camera system maintenance and garden maintenance. Yearly contract, billed monthly.
+- Price and what it includes, right under the subheadline, because a visible price qualifies leads. Two plans (Ali, 1 Dec 2026), per unit per month, yearly contract billed monthly:
+  - Cleaning plan, 100 SAR: daily cleaning of shared areas.
+  - Complete plan, 250 SAR: daily cleaning, maintenance of all shared areas, and 3 free visits a year for each unit to fix a plumbing or electrical fault.
+- Area (Ali, 1 Dec 2026): Eastern Province, starting with Dhahran and Al Khobar; head office in Dammam. The subheadline names the area so leads elsewhere can self-select out, and the city field placeholder says "Al Khobar".
 
 ## 3. Hero image
 
@@ -48,7 +51,7 @@ pre-launch checklist. Update it whenever the landing page changes.
 
 ## 7. Objection bullets (below the fold, most common first)
 
-1. Price and risk: "Is the inspection really free?" (also restates the 170 SAR subscription)
+1. Price and risk: "Is the inspection really free?" (also restates the 100 and 250 SAR plans)
 2. Trust: "How do I know the work gets done?"
 3. Fit: "Do you work with individual residents?"
 
@@ -75,7 +78,7 @@ This order is a first guess. Re-rank from real sales calls and WhatsApp question
 | Check | Status |
 | --- | --- |
 | Headline promises one clear outcome and stops the scroll | Done |
-| Subheadline clarifies the promise without repeating it | Done |
+| Subheadline clarifies the promise without repeating it | Done (now names the service area) |
 | Hero image shows the thing they get or the outcome | Done (sample; swap for a real report) |
 | CTA says what they get and how, with nothing else | Done |
 | Only one action on the page | Done (language switch and legal links only) |

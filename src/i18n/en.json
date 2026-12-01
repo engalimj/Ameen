@@ -388,7 +388,7 @@
     "fPhone": "Mobile number",
     "fPhoneHint": "We will call or WhatsApp you on this number.",
     "fCity": "City",
-    "fCityPh": "For example: Riyadh",
+    "fCityPh": "For example: Al Khobar",
     "back": "Back",
     "next": "Next",
     "err1": "Choose who you are, the property type and the number of units to continue.",
@@ -398,7 +398,7 @@
     "thanksSub": "We will contact you within one working day to schedule the visit.",
     "again": "New request",
     "headline": "Let us help you find out what your building needs",
-    "sub": "We serve residential compounds and buildings through their owners' association or the property owner. We visit, check cleaning, facilities and equipment, and send you every finding with photos.",
+    "sub": "We serve residential compounds and buildings in the Eastern Province, starting with Dhahran and Al Khobar, through their owners' association or the property owner. We visit, check cleaning, facilities and equipment, and send you every finding with photos.",
     "cta": "Book my free inspection",
     "ctaHow": "We visit your site, then send the photo report to your phone within 48 hours.",
     "heroAlt": "Sample of the inspection report you receive: an overall score, findings with status, and photos of each finding.",
@@ -448,7 +448,7 @@
     "obj": [
       [
         "Is the inspection really free?",
-        "Yes. The visit and the report cost nothing and do not commit you to anything. If you subscribe later, it starts from 170 SAR per unit a month with everything listed above included, on a yearly contract billed monthly."
+        "Yes. The visit and the report cost nothing and do not commit you to anything. If you subscribe later, plans start at 100 SAR per unit a month for cleaning, or 250 SAR with shared-area maintenance included, on a yearly contract billed monthly."
       ],
       [
         "How do I know the work gets done?",
@@ -465,25 +465,34 @@
     "footerRights": "© 2026 Ameen. All rights reserved.",
     "headlineQ": "Do you own the property, or chair its owners' association?",
     "planTitle": "Monthly subscription",
-    "planFrom": "From",
-    "planPrice": "170 SAR",
-    "planPer": "per unit, per month",
-    "planIncl": [
-      "Daily cleaning",
-      "General maintenance of shared areas",
-      "3 free maintenance visits a year for each unit",
-      "Elevator maintenance",
-      "Security camera system maintenance",
-      "Garden and landscaping maintenance"
-    ],
-    "planNote": "All included in the monthly price. Yearly contract, billed monthly.",
+    "planNote": "From 100 SAR up to 250 SAR per unit a month, depending on the plan. Yearly contract, billed monthly.",
     "q0": "Who are you?",
     "roles": [
       "Property owner",
       "Owners' association (chair or board)",
       "A resident or owner of one unit"
     ],
-    "roleNo": "We work with the whole building through its owner or owners' association, not with single units. Share this page with them and we will take it from there."
+    "roleNo": "We work with the whole building through its owner or owners' association, not with single units. Share this page with them and we will take it from there.",
+    "plans": [
+      {
+        "name": "Cleaning plan",
+        "price": "100 SAR",
+        "per": "per unit, per month",
+        "incl": [
+          "Daily cleaning of shared areas"
+        ]
+      },
+      {
+        "name": "Complete plan",
+        "price": "250 SAR",
+        "per": "per unit, per month",
+        "incl": [
+          "Daily cleaning of shared areas",
+          "Maintenance of all shared areas",
+          "3 free visits a year for each unit to fix a plumbing or electrical fault"
+        ]
+      }
+    ]
   },
   "legal": {
     "updated": "Last updated: 19 November 2026",
