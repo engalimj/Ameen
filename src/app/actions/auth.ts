@@ -13,7 +13,7 @@ export async function loginAction(prev: LoginState, formData: FormData): Promise
     const phone = normalizePhone(String(formData.get("phone") ?? prev.phone ?? ""));
     if (!phone) return { step: "phone", error: "badPhone" };
     const res = await requestOtp(phone);
-    if (!res.ok) return { step: "phone", error: res.reason === "rate" ? "rate" : "unknown" };
+    if (!res.ok) return { step: "phone", error: res.reason === "rate" || res.reason === "sendFailed" ? res.reason : "unknown" };
     return { step: "code", phone, devCode: res.devCode };
   }
 

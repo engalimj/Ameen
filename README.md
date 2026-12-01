@@ -71,8 +71,7 @@ Bengali: add `ur.json` or `bn.json` with the same keys, add one line to
 
 - [ ] PostgreSQL in a Saudi cloud region (PDPL); switch `provider` in `prisma/schema.prisma`
 - [ ] Photo storage: replace `saveFile` in `src/lib/storage.ts` with a Saudi-region object store
-- [ ] SMS provider for sign-in codes (`sendOtp` in `src/lib/messaging.ts`)
-- [ ] Meta WhatsApp Business verification and an approved `payment_reminder` template
+- [ ] WhatsApp Cloud API for sign-in codes and reminders: approved `ameen_login_code` (Authentication) and `payment_reminder` templates, Meta Business verification. Steps in [docs/deploy/README.md](docs/deploy/README.md)
 - [ ] Payment gateway merchant account (Moyasar is wired in; set `PAYMENT_GATEWAY=moyasar`)
 - [ ] Decide where collected owner money settles (check with an accountant)
 - [ ] Schedule the daily job and set `CRON_SECRET`
@@ -83,6 +82,11 @@ Bengali: add `ur.json` or `bn.json` with the same keys, add one line to
 
 Next.js 15 (app router, server actions), TypeScript, Tailwind CSS 4, Prisma,
 SQLite for development and PostgreSQL for production, installable as a PWA.
+
+## Go live on your own domain
+
+Custom domain, production variables and WhatsApp (test number first, then
+Ameen's own number): see [docs/deploy/README.md](docs/deploy/README.md).
 
 ## Host a demo (Railway)
 

@@ -4,7 +4,7 @@ import { loginAction, type LoginState } from "@/app/actions/auth";
 
 type S = Record<
   "phone" | "phoneHint" | "send" | "code" | "codeHint" | "verify" | "change" | "resend" | "devCode" |
-  "err.badPhone" | "err.unknown" | "err.rate" | "err.badCode",
+  "err.badPhone" | "err.unknown" | "err.rate" | "err.badCode" | "err.sendFailed",
   string
 >;
 

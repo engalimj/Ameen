@@ -113,6 +113,7 @@
   "login.err.unknown": "This number isn't registered yet. Ask your building management or Ameen to add you.",
   "login.err.rate": "Too many codes requested. Try again in 10 minutes.",
   "login.err.badCode": "That code isn't right or has expired.",
+  "login.err.sendFailed": "We couldn't send the code on WhatsApp. Check the number has WhatsApp and try again.",
   "login.noAccount": "Tenants, owners and workers are added by the Ameen team.",
   "notifications.empty": "No notifications yet.",
   "notifications.markRead": "Mark all as read",

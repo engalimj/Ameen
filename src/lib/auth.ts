@@ -25,7 +25,8 @@ export async function requestOtp(phone: string): Promise<{ ok: boolean; devCode?
   await db.otpCode.create({
     data: { phone, codeHash: sha(phone + code), expiresAt: new Date(Date.now() + OTP_MINUTES * 60_000) },
   });
-  await sendOtp(phone, code, user.locale);
+  const sent = await sendOtp(phone, code, user.locale);
+  if (!sent.ok) return { ok: false, reason: "sendFailed" };
   return { ok: true, devCode: process.env.MESSAGING_MODE === "console" ? code : undefined };
 }
 

@@ -15,7 +15,7 @@ export default async function LoginPage() {
   const s = pick(t, [
     "login.phone", "login.phoneHint", "login.send", "login.code", "login.codeHint", "login.verify",
     "login.change", "login.resend", "login.devCode", "login.err.badPhone", "login.err.unknown",
-    "login.err.rate", "login.err.badCode",
+    "login.err.rate", "login.err.badCode", "login.err.sendFailed",
   ] as const);
   const strip = Object.fromEntries(Object.entries(s).map(([k, v]) => [k.replace("login.", ""), v]));
 
