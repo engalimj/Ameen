@@ -49,8 +49,8 @@ export async function autoAssignAllAction() {
   const jobs = await db.job.findMany({ where: { assigneeId: null, status: { in: ["NEW", "SCHEDULED"] } }, orderBy: [{ priority: "desc" }, { createdAt: "asc" }], select: { id: true } });
   let done = 0;
   for (const j of jobs) if (await autoAssignJob(j.id, admin.id)) done++;
-  revalidatePath("/admin");
-  redirect(`/admin?auto=${done}&left=${jobs.length - done}`);
+  revalidatePath("/admin/jobs/assign");
+  redirect(`/admin/jobs/assign?auto=${done}&left=${jobs.length - done}`);
 }
 
 function withParam(url: string, param: string) {
@@ -287,7 +287,7 @@ export async function createClientWithOwnerAction(formData: FormData) {
     },
   });
   revalidatePath("/admin/setup");
-  redirect("/admin?added=client");
+  redirect("/admin/clients?added=1");
 }
 
 /** A new field worker with the areas they cover. */
@@ -305,7 +305,7 @@ export async function createWorkerAction(formData: FormData) {
     data: { name, phone, role: "WORKER", areas, employeeNo, locale: str(formData, "locale") || "ar", subcontractorId: opt(formData, "subcontractorId") },
   });
   revalidatePath("/admin/workers");
-  redirect("/admin?added=worker");
+  redirect("/admin/workers?added=1");
 }
 
 export async function updateWorkerAreasAction(formData: FormData) {

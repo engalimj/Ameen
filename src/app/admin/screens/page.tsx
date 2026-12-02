@@ -1,7 +1,7 @@
 import { db } from "@/lib/db";
 import { getI18n } from "@/i18n";
 import { viewAsAction } from "@/app/actions/session";
-import { PageHeader } from "@/components/PortalShell";
+import { BackLink, PageHeader } from "@/components/PortalShell";
 import { Icon } from "@/components/Icon";
 
 const ROLE_ORDER = ["CLIENT", "TENANT", "WORKER"] as const;
@@ -15,6 +15,7 @@ export default async function Screens() {
   });
   return (
     <>
+      <BackLink href="/admin/settings" label={t("nav.settings")} />
       <PageHeader title={t("nav.screens")} sub={t("screens.sub")} />
       <div className="grid gap-4 lg:grid-cols-3">
         {ROLE_ORDER.map((role) => (
