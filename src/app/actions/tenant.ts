@@ -25,7 +25,7 @@ export async function createRequest(formData: FormData) {
     priority: formData.get("priority") ?? "NORMAL",
   });
   if (!parsed.success) redirect("/tenant/new?error=1");
-  const photoUrls = await saveFiles(formData.getAll("photos"));
+  const photoUrls = await saveFiles(formData.getAll("photos"), { allowVideo: true, max: 6 });
   const job = await createJob({
     type: parsed.data.category === "CLEANING" ? "CLEANING" : "REPAIR",
     title: parsed.data.title,

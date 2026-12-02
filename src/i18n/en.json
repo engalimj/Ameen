@@ -49,7 +49,7 @@
   "check.OK": "OK",
   "check.FAIL": "Needs fix",
   "check.NA": "N/A",
-  "photo.REQUEST": "Photos from the request",
+  "photo.REQUEST": "Photos and video from the request",
   "photo.BEFORE": "Before photos",
   "photo.AFTER": "After photos",
   "event.CREATED": "Created",
@@ -144,7 +144,7 @@
   "request.title": "Short description",
   "request.titlePh": "For example: kitchen sink is leaking",
   "request.details": "More details",
-  "request.photos": "Photos",
+  "request.photos": "Photos or a short video",
   "request.urgentHint": "Urgent is for water leaks, power cuts or anything unsafe.",
   "request.error": "Please check the form and try again.",
   "request.send": "Send request",
@@ -613,5 +613,10 @@
   "adminPay.bulkRemind": "Send payment reminder",
   "adminPay.bulkHint": "Goes on WhatsApp and in the app to every tenant of the selected units.",
   "adminPay.messaged": "{count} messages sent.",
-  "adminPay.bulkError": "Select at least one bill, and write a message to send one."
+  "adminPay.bulkError": "Select at least one bill, and write a message to send one.",
+  "request.addMedia": "Take or choose a photo or video",
+  "request.mediaHint": "Up to 5 photos, or a video up to 60 seconds.",
+  "request.videoTooLong": "The video is longer than 60 seconds. Record a shorter one.",
+  "request.fileTooBig": "This file is too large. Photos up to 10 MB, video up to 50 MB.",
+  "request.remove": "Remove"
 }

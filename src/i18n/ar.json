@@ -49,7 +49,7 @@
   "check.OK": "سليم",
   "check.FAIL": "يحتاج إصلاح",
   "check.NA": "لا ينطبق",
-  "photo.REQUEST": "صور البلاغ",
+  "photo.REQUEST": "صور وفيديو البلاغ",
   "photo.BEFORE": "صور قبل",
   "photo.AFTER": "صور بعد",
   "event.CREATED": "تم الإنشاء",
@@ -144,7 +144,7 @@
   "request.title": "وصف مختصر",
   "request.titlePh": "مثال: تسريب في مغسلة المطبخ",
   "request.details": "تفاصيل إضافية",
-  "request.photos": "صور",
+  "request.photos": "صور أو فيديو قصير",
   "request.urgentHint": "العاجل للتسريبات وانقطاع الكهرباء أو أي خطر.",
   "request.error": "راجع البيانات وحاول مرة أخرى.",
   "request.send": "أرسل البلاغ",
@@ -613,5 +613,10 @@
   "adminPay.bulkRemind": "إرسال تذكير بالدفع",
   "adminPay.bulkHint": "تُرسل على واتساب وداخل التطبيق لكل مستأجر في الوحدات المحددة.",
   "adminPay.messaged": "تم إرسال {count} رسائل.",
-  "adminPay.bulkError": "حدّد فاتورة واحدة على الأقل، واكتب نص الرسالة إذا أردت إرسال رسالة."
+  "adminPay.bulkError": "حدّد فاتورة واحدة على الأقل، واكتب نص الرسالة إذا أردت إرسال رسالة.",
+  "request.addMedia": "صوّر أو اختر صورة أو فيديو",
+  "request.mediaHint": "حتى 5 صور، أو فيديو لا يزيد عن 60 ثانية.",
+  "request.videoTooLong": "الفيديو أطول من 60 ثانية. صوّر مقطعًا أقصر.",
+  "request.fileTooBig": "الملف كبير جدًا. الصورة حتى 10 ميجابايت والفيديو حتى 50 ميجابايت.",
+  "request.remove": "حذف"
 }
