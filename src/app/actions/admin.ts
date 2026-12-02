@@ -9,6 +9,7 @@ import { addBillLine, generateBills, markBillPaid } from "@/lib/payments";
 import { runReminders, sendBillReminder } from "@/lib/reminders";
 import { notifyInApp, sendWhatsApp } from "@/lib/messaging";
 import { areasValue, coversSite, isArea } from "@/lib/areas";
+import { skillsValue } from "@/lib/categories";
 import { normalizePhone } from "@/lib/phone";
 import { sarToHalalas } from "@/lib/money";
 import { FREQUENCIES, JOB_TYPES, LINE_KINDS, PRIORITIES, ROLES } from "@/lib/constants";
@@ -302,7 +303,7 @@ export async function createWorkerAction(formData: FormData) {
   const employeeNo = opt(formData, "employeeNo")?.toUpperCase() ?? null;
   if (employeeNo && (await db.user.findFirst({ where: { employeeNo } }))) redirect("/admin/workers/new?error=employeeNo");
   await db.user.create({
-    data: { name, phone, role: "WORKER", areas, employeeNo, locale: str(formData, "locale") || "ar", subcontractorId: opt(formData, "subcontractorId") },
+    data: { name, phone, role: "WORKER", areas, skills: skillsValue(formData.getAll("skills")), employeeNo, locale: str(formData, "locale") || "ar", subcontractorId: opt(formData, "subcontractorId") },
   });
   revalidatePath("/admin/workers");
   redirect("/admin/workers?added=1");
@@ -311,6 +312,12 @@ export async function createWorkerAction(formData: FormData) {
 export async function updateWorkerAreasAction(formData: FormData) {
   await requireRole("ADMIN");
   await db.user.update({ where: { id: str(formData, "id"), role: "WORKER" }, data: { areas: areasValue(formData.getAll("areas")) } });
+  revalidatePath("/admin/workers");
+}
+
+export async function updateWorkerSkillsAction(formData: FormData) {
+  await requireRole("ADMIN");
+  await db.user.update({ where: { id: str(formData, "id"), role: "WORKER" }, data: { skills: skillsValue(formData.getAll("skills")) } });
   revalidatePath("/admin/workers");
 }
 

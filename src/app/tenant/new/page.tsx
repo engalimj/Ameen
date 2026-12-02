@@ -4,8 +4,8 @@ import { createRequest } from "@/app/actions/tenant";
 import { BackLink, PageHeader } from "@/components/PortalShell";
 import { SubmitButton } from "@/components/SubmitButton";
 import { MediaPicker } from "@/components/MediaPicker";
+import { CATEGORIES } from "@/lib/categories";
 
-const CATEGORIES = ["PLUMBING", "ELECTRICAL", "AC", "CLEANING", "OTHER"] as const;
 
 export default async function NewRequest({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   await requireRole("TENANT");

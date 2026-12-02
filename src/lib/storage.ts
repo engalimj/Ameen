@@ -5,19 +5,20 @@ import "server-only";
 import { randomBytes } from "crypto";
 import { mkdir, writeFile } from "fs/promises";
 import path from "path";
-import { MEDIA_TYPES, isVideoUrl } from "./media";
+import { MEDIA_TYPES, baseType, isAudioUrl, isVideoUrl } from "./media";
 
 export const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(process.cwd(), "uploads");
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
 
-export async function saveFile(file: File, { allowVideo = false } = {}): Promise<string | null> {
+export async function saveFile(file: File, { allowVideo = false, allowAudio = false } = {}): Promise<string | null> {
   if (!file || file.size === 0) return null;
-  const ext = MEDIA_TYPES[file.type];
+  const ext = MEDIA_TYPES[baseType(file.type)];
   if (!ext) return null;
   const video = isVideoUrl(`x.${ext}`);
-  if (video && !allowVideo) return null;
-  if (file.size > (video ? MAX_VIDEO_BYTES : MAX_IMAGE_BYTES)) return null;
+  const audio = isAudioUrl(`x.${ext}`);
+  if ((video && !allowVideo) || (audio && !allowAudio)) return null;
+  if (file.size > (video || audio ? MAX_VIDEO_BYTES : MAX_IMAGE_BYTES)) return null;
   await mkdir(UPLOAD_DIR, { recursive: true });
   const name = `${Date.now()}-${randomBytes(8).toString("hex")}.${ext}`;
   await writeFile(path.join(UPLOAD_DIR, name), Buffer.from(await file.arrayBuffer()));

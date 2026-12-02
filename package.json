@@ -13,6 +13,7 @@
     "i18n:check": "node scripts/check-i18n.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.16.0",
     "@prisma/client": "^6.19.3",
     "next": "^15.5.29",
     "prisma": "^6.19.3",

@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "./db";
 import { siteArea, workerAreas } from "./areas";
+import { workerSkills, type Category } from "./categories";
 
 const RIYADH_MS = 3 * 3600_000;
 
@@ -41,14 +42,21 @@ export type AutoPick = { workerId: string } | { workerId: null; reason: "NO_AREA
 
 /**
  * Pick the worker for a job automatically: only active workers who cover the
- * site's area, then the one with the fewest jobs that day. Ties go to the one
- * with fewer open jobs overall, then by employee number.
+ * site's area. When the job has a category, workers with that skill come first;
+ * if nobody in the area has it, workers whose skills are not set yet are used
+ * (so nothing changes until admin fills in skills), never a worker whose skills
+ * are set to something else. Among those, the one with the fewest jobs that day
+ * wins. Ties go to the one with fewer open jobs overall, then by employee number.
  */
-export async function pickWorker(siteId: string, when: Date): Promise<AutoPick> {
+export async function pickWorker(siteId: string, when: Date, category?: Category | null): Promise<AutoPick> {
   const site = await db.site.findUniqueOrThrow({ where: { id: siteId } });
   const area = siteArea(site);
   if (!area) return { workerId: null, reason: "NO_AREA" };
-  const workers = (await db.user.findMany({ where: { role: "WORKER", active: true } })).filter((w) => workerAreas(w).includes(area));
+  let workers = (await db.user.findMany({ where: { role: "WORKER", active: true } })).filter((w) => workerAreas(w).includes(area));
+  if (category) {
+    const skilled = workers.filter((w) => workerSkills(w).includes(category));
+    workers = skilled.length ? skilled : workers.filter((w) => workerSkills(w).length === 0);
+  }
   if (!workers.length) return { workerId: null, reason: "NO_WORKER" };
   const [day, open] = await Promise.all([jobsOnDayByWorker(when), openJobsByWorker()]);
   workers.sort(

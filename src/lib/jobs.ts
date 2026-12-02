@@ -3,6 +3,7 @@ import { db } from "./db";
 import { notifyInApp } from "./messaging";
 import { coversSite } from "./areas";
 import { nextFullHour, pickWorker } from "./workload";
+import { isCategory, type Category } from "./categories";
 import { APPROVAL_HOURS, type JobType, type Priority } from "./constants";
 
 async function nextJobNumber() {
@@ -41,6 +42,10 @@ async function notifyClient(siteId: string, kind: string, ar: [string, string], 
 
 export async function createJob(input: {
   type: JobType;
+  /** Problem category of a tenant request; auto-assign prefers a worker with that skill. */
+  category?: Category | null;
+  /** VOICE or VIDEO when the tenant recorded the problem. */
+  reportedBy?: "VOICE" | "VIDEO" | null;
   title: string;
   description?: string;
   priority?: Priority;
@@ -66,7 +71,7 @@ export async function createJob(input: {
   const now = new Date();
   if (!assigneeId && input.autoAssign !== false) {
     const when = scheduledFor ?? nextFullHour();
-    const pick = await pickWorker(input.siteId, when);
+    const pick = await pickWorker(input.siteId, when, input.category);
     if (pick.workerId) {
       assigneeId = pick.workerId;
       scheduledFor = when;
@@ -78,6 +83,8 @@ export async function createJob(input: {
     data: {
       number,
       type: input.type,
+      category: input.category ?? null,
+      reportedBy: input.reportedBy ?? null,
       title: input.title,
       description: input.description,
       priority: input.priority ?? "NORMAL",
@@ -143,7 +150,7 @@ export async function autoAssignJob(jobId: string, actorId: string | null) {
   const job = await db.job.findUnique({ where: { id: jobId } });
   if (!job || job.assigneeId || (job.status !== "NEW" && job.status !== "SCHEDULED")) return false;
   const when = job.scheduledFor && job.scheduledFor > new Date() ? job.scheduledFor : nextFullHour();
-  const pick = await pickWorker(job.siteId, when);
+  const pick = await pickWorker(job.siteId, when, isCategory(job.category) ? job.category : null);
   if (!pick.workerId) return false;
   await assignJob(job.id, pick.workerId, when, actorId, "AUTO");
   return true;

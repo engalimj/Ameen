@@ -52,6 +52,33 @@ and finishes. The owner approves, or sends it back with a reason, which reopens
 it. A failed item on an inspection creates a repair job automatically. Requests
 not started within 4 hours show as overdue to admin and owner.
 
+**Specialties.** Every technician has one or more skills (AC, plumbing, electrical,
+cleaning, general maintenance), set on the workers page. A request with a category
+goes to the least busy technician in the area who has that skill. If nobody in the
+area has it, it goes to technicians whose skills are not set yet; a technician whose
+skills are set to something else never gets it automatically. If nobody fits, it
+waits for admin.
+
+**Report by voice or video.** The tenant home's main action is a big button: record a
+voice note (up to 60 seconds) or film a video. The recording is uploaded, turned into
+text (ElevenLabs Scribe, which handles Saudi Arabic), and Claude picks the category,
+writes a short title and flags danger as urgent (it also looks at one frame of a video).
+The tenant sees the result, can change the category, and sends it with one tap; the
+request is then assigned like any other. The voice note plays on the job page for admin
+and the worker. Code: `src/lib/ai.ts`, `src/components/VoiceReport.tsx`.
+Without `ELEVENLABS_API_KEY` there is no transcript and the tenant picks the category;
+without `ANTHROPIC_API_KEY` a keyword list (Arabic and English) picks it.
+
+**Report on WhatsApp.** A tenant can send a voice note, video, photo or a text to
+Ameen's WhatsApp number. The request is created and assigned straight away (no review
+step) and the tenant gets a reply with the request number, the category, the technician
+and the time. Numbers that are not a registered tenant get a polite reply and nothing is
+created. Code: `src/lib/whatsapp.ts`, webhook at `/api/whatsapp/webhook`. To switch it on
+when the number is ready: in Meta for Developers, set the webhook callback URL to
+`<APP_URL>/api/whatsapp/webhook`, the verify token to `WHATSAPP_VERIFY_TOKEN`, subscribe to
+`messages`, and set `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID`, `WHATSAPP_APP_SECRET` and
+`MESSAGING_MODE=live`.
+
 **Approval.** The owner approves finished work or sends it back. The Ameen team can do either on the owner's behalf from the job page. A job not answered within 48 hours is approved automatically (daily job, and whenever the admin or owner home opens). The owner is told in both cases.
 
 **Payments.** Each unit has a monthly rent, service charge and Ameen fee. One
@@ -79,6 +106,8 @@ Bengali: add `ur.json` or `bn.json` with the same keys, add one line to
 - [ ] Photo storage: replace `saveFile` in `src/lib/storage.ts` with a Saudi-region object store
 - [ ] SMS provider for sign-in codes (`sendOtp` in `src/lib/messaging.ts`)
 - [ ] Meta WhatsApp Business verification and an approved `payment_reminder` template
+- [ ] Voice and video reports: set `ANTHROPIC_API_KEY` and `ELEVENLABS_API_KEY` (optional: `ANTHROPIC_MODEL`, `ELEVENLABS_STT_MODEL`). Recordings are sent to Anthropic and ElevenLabs for processing; check this against PDPL and mention it in the privacy policy
+- [ ] WhatsApp reports: Ameen's WhatsApp number, then the webhook settings under "Report on WhatsApp" above
 - [ ] Payment gateway merchant account (Moyasar is wired in; set `PAYMENT_GATEWAY=moyasar`)
 - [ ] Decide where collected owner money settles (check with an accountant)
 - [ ] Schedule the daily job and set `CRON_SECRET`

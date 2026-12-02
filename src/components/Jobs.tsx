@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { isVideoUrl } from "@/lib/media";
+import { isAudioUrl, isVideoUrl } from "@/lib/media";
 import type { Job, JobCheck, Photo, JobEvent, Site, Unit, User } from "@prisma/client";
 import type { T } from "@/i18n";
 import { isOverdue } from "@/lib/constants";
@@ -62,9 +62,14 @@ export function JobSummary({ job, t, fmtDateTime, locale }: { job: FullJob; t: T
   const overdue = isOverdue(job);
   const rows: [string, string][] = [
     [t("job.type"), t(`type.${job.type}` as never)],
+    ...(job.category ? [[t("job.category"), t(`category.${job.category}` as never)] as [string, string]] : []),
     [t("job.place"), `${job.site.name}${job.unit ? ` · ${job.unit.label}` : ""}`],
     [t("job.priority"), t(`priority.${job.priority}` as never)],
-    [t("job.requestedBy"), job.requester?.name ?? t(`source.${job.source}` as never)],
+    [
+      t("job.requestedBy"),
+      (job.requester?.name ?? t(`source.${job.source}` as never)) +
+        (job.reportedBy ? ` · ${t(job.reportedBy === "VIDEO" ? "voice.byVideo" : "voice.byVoice")}` : ""),
+    ],
     [t("job.assignee"), job.assignee?.name ?? t("job.unassigned")],
     [t("job.scheduledFor"), fmtDateTime(job.scheduledFor) || "—"],
     [t("job.created"), fmtDateTime(job.createdAt)],
@@ -152,7 +157,9 @@ export function JobPhotos({ photos, t }: { photos: Photo[]; t: T }) {
           <h2 className="h2">{t(`photo.${kind}` as never)}</h2>
           <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-4">
             {list.map((p) => (
-              isVideoUrl(p.url) ? (
+              isAudioUrl(p.url) ? (
+                <audio key={p.id} src={p.url} controls preload="metadata" className="col-span-3 w-full sm:col-span-4" aria-label={t("photo.VOICE")} />
+              ) : isVideoUrl(p.url) ? (
                 <video key={p.id} src={p.url} controls playsInline preload="metadata" className="col-span-2 aspect-video w-full rounded-xl bg-slate" aria-label={t(`photo.${kind}` as never)} />
               ) : (
               <a key={p.id} href={p.url} target="_blank" rel="noreferrer" className="block aspect-square overflow-hidden rounded-xl bg-sand">
