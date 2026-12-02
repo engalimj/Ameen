@@ -42,7 +42,11 @@ All money amounts in the sample data are placeholders.
 ## How the main flows work
 
 **Jobs.** A job comes from a tenant or owner request, an admin, or a recurring
-schedule. Admin assigns a worker and a time. The worker starts, completes the
+schedule. Every site has a service area (Dammam, Al Khobar, Dhahran, ...) and every
+technician covers one or more areas. A new job goes automatically to the technician
+who covers the site's area and has the fewest jobs that day; a job is never given to
+a technician outside its area, automatically or by hand. Jobs nobody fits stay in
+"Waiting to be assigned" on the admin home, where admin picks a worker and a time. The worker starts, completes the
 checklist, adds before and after photos (at least one after photo is required)
 and finishes. The owner approves, or sends it back with a reason, which reopens
 it. A failed item on an inspection creates a repair job automatically. Requests

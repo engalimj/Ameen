@@ -24,8 +24,8 @@ async function main() {
   const client = await db.client.create({
     data: { name: "Yasmin Real Estate", contractStart: new Date(now.getFullYear(), now.getMonth() - 1, 1), contractEnd: new Date(now.getFullYear() + 1, now.getMonth() - 1, 0), monthlyFee: SAR(0) },
   });
-  const yasmin = await db.site.create({ data: { name: "Yasmin Compound", city: "Riyadh", clientId: client.id } });
-  const rawdah = await db.site.create({ data: { name: "Rawdah Residence", city: "Riyadh", clientId: client.id } });
+  const yasmin = await db.site.create({ data: { name: "Yasmin Compound", city: "Riyadh", area: "RIYADH", clientId: client.id } });
+  const rawdah = await db.site.create({ data: { name: "Rawdah Residence", city: "Riyadh", area: "RIYADH", clientId: client.id } });
 
   const units: Record<string, string> = {};
   for (let i = 1; i <= 12; i++) {
@@ -43,9 +43,9 @@ async function main() {
   const admin = await db.user.create({ data: { name: "Ameen Operations", phone: "+966500000001", employeeNo: "AM-0001", role: "ADMIN", locale: "ar" } });
   const owner = await db.user.create({ data: { name: "Abu Fahad", phone: "+966500000002", role: "CLIENT", locale: "ar", clientId: client.id } });
   const sara = await db.user.create({ data: { name: "Sara Al-Otaibi", phone: "+966500000003", role: "TENANT", locale: "ar", unitId: units["Apt 12"] } });
-  const imran = await db.user.create({ data: { name: "Imran Khan", phone: "+966500000004", employeeNo: "AM-1001", role: "WORKER", locale: "en", subcontractorId: cleanPro.id } });
+  const imran = await db.user.create({ data: { name: "Imran Khan", phone: "+966500000004", employeeNo: "AM-1001", role: "WORKER", areas: "RIYADH", locale: "en", subcontractorId: cleanPro.id } });
   const mohammed = await db.user.create({ data: { name: "Mohammed Al-Qahtani", phone: "+966500000005", role: "TENANT", locale: "en", unitId: units["Apt 7"] } });
-  const ahmed = await db.user.create({ data: { name: "Ahmed Saleh", phone: "+966500000006", employeeNo: "AM-1002", role: "WORKER", locale: "ar", subcontractorId: coolTech.id } });
+  const ahmed = await db.user.create({ data: { name: "Ahmed Saleh", phone: "+966500000006", employeeNo: "AM-1002", role: "WORKER", areas: "RIYADH", locale: "ar", subcontractorId: coolTech.id } });
   await db.user.create({ data: { name: "Noura Al-Harbi", phone: "+966500000007", role: "TENANT", locale: "ar", unitId: units["Villa 2"] } });
 
   const cleaning = await db.checklistTemplate.create({

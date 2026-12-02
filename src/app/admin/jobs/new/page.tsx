@@ -2,6 +2,7 @@ import { getI18n } from "@/i18n";
 import { createJobAction } from "@/app/actions/admin";
 import { JOB_TYPES, PRIORITIES } from "@/lib/constants";
 import { adminOptions, workerLabel } from "@/lib/options";
+import { workerAreas } from "@/lib/areas";
 import { BackLink, PageHeader } from "@/components/PortalShell";
 import { SubmitButton } from "@/components/SubmitButton";
 
@@ -50,8 +51,12 @@ export default async function NewJob({ searchParams }: { searchParams: Promise<{
         <div>
           <label className="label" htmlFor="assigneeId">{t("job.assignee")} ({t("common.optional")})</label>
           <select id="assigneeId" name="assigneeId" className="input" defaultValue="">
-            <option value="">{t("job.unassigned")}</option>
-            {workers.map((w) => <option key={w.id} value={w.id}>{workerLabel(w)}</option>)}
+            <option value="">{t("job.autoAssign")}</option>
+            {workers.map((w) => (
+              <option key={w.id} value={w.id}>
+                {workerLabel(w)} · {workerAreas(w).map((a) => t(`area.${a}`)).join("، ") || t("workers.noAreas")}
+              </option>
+            ))}
           </select>
         </div>
         <div>
@@ -65,7 +70,7 @@ export default async function NewJob({ searchParams }: { searchParams: Promise<{
             {templates.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
           </select>
         </div>
-        {error && <p role="alert" className="text-sm text-urgent-ink sm:col-span-2">{t("request.error")}</p>}
+        {error && <p role="alert" className="text-sm text-urgent-ink sm:col-span-2">{t(error === "area" ? "admin.areaError" : "request.error")}</p>}
         <SubmitButton className="btn-primary btn sm:col-span-2">{t("admin.createJob")}</SubmitButton>
       </form>
     </div>

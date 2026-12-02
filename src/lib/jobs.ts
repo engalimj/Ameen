@@ -1,6 +1,8 @@
 import "server-only";
 import { db } from "./db";
 import { notifyInApp } from "./messaging";
+import { coversSite } from "./areas";
+import { nextFullHour, pickWorker } from "./workload";
 import type { JobType, Priority } from "./constants";
 
 async function nextJobNumber() {
@@ -53,10 +55,25 @@ export async function createJob(input: {
   parentJobId?: string;
   photoUrls?: string[];
   actorId?: string;
+  /** Set false to leave the job unassigned instead of picking a worker automatically. */
+  autoAssign?: boolean;
 }) {
   const number = await nextJobNumber();
   const checks = await checklistFor(input.checklistTemplateId);
-  const status = input.assigneeId && input.scheduledFor ? "SCHEDULED" : "NEW";
+  let assigneeId = input.assigneeId ?? null;
+  let scheduledFor = input.scheduledFor ?? null;
+  let auto = false;
+  const now = new Date();
+  if (!assigneeId && input.autoAssign !== false) {
+    const when = scheduledFor ?? nextFullHour();
+    const pick = await pickWorker(input.siteId, when);
+    if (pick.workerId) {
+      assigneeId = pick.workerId;
+      scheduledFor = when;
+      auto = true;
+    }
+  }
+  const status = assigneeId && scheduledFor ? "SCHEDULED" : "NEW";
   const job = await db.job.create({
     data: {
       number,
@@ -69,14 +86,19 @@ export async function createJob(input: {
       siteId: input.siteId,
       unitId: input.unitId ?? null,
       requesterId: input.requesterId ?? null,
-      assigneeId: input.assigneeId ?? null,
-      scheduledFor: input.scheduledFor ?? null,
+      assigneeId,
+      scheduledFor,
       scheduleId: input.scheduleId,
       checklistTemplateId: input.checklistTemplateId ?? null,
       parentJobId: input.parentJobId,
       checks: { create: checks },
       photos: { create: (input.photoUrls ?? []).map((url) => ({ kind: "REQUEST", url })) },
-      events: { create: { action: "CREATED", actorId: input.actorId } },
+      events: {
+        create: [
+          { action: "CREATED", actorId: input.actorId, createdAt: now },
+          ...(auto ? [{ action: "ASSIGNED", note: "AUTO", createdAt: new Date(now.getTime() + 1) }] : []),
+        ],
+      },
     },
   });
   if (job.source === "REQUEST" || job.source === "INSPECTION") {
@@ -90,17 +112,41 @@ export async function createJob(input: {
   if (job.assigneeId) {
     await notifyUser(job.assigneeId, "JOB_ASSIGNED", [`مهمة جديدة #${number}`, job.title], [`New job #${number}`, job.title], `/worker/jobs/${job.id}`);
   }
+  if (auto) {
+    await notifyUser(job.requesterId, "JOB_SCHEDULED", [`تمت جدولة طلبك #${number}`, job.title], [`Your request #${number} is scheduled`, job.title], `/tenant/requests/${job.id}`);
+  }
   return job;
 }
 
-export async function assignJob(jobId: string, assigneeId: string, scheduledFor: Date, actorId: string) {
+/** Whether this worker covers the area of the job's site. */
+export async function workerCoversJob(jobId: string, workerId: string) {
+  const [job, worker] = await Promise.all([
+    db.job.findUnique({ where: { id: jobId }, include: { site: true } }),
+    db.user.findUnique({ where: { id: workerId } }),
+  ]);
+  return !!job && !!worker && worker.role === "WORKER" && coversSite(worker, job.site);
+}
+
+export async function assignJob(jobId: string, assigneeId: string, scheduledFor: Date, actorId: string | null, note?: string) {
+  if (!(await workerCoversJob(jobId, assigneeId))) throw new Error("Worker does not cover this site's area");
   const job = await db.job.update({
     where: { id: jobId },
-    data: { assigneeId, scheduledFor, status: "SCHEDULED", events: { create: { action: "ASSIGNED", actorId } } },
+    data: { assigneeId, scheduledFor, status: "SCHEDULED", events: { create: { action: "ASSIGNED", actorId, note } } },
   });
   await notifyUser(assigneeId, "JOB_ASSIGNED", [`مهمة جديدة #${job.number}`, job.title], [`New job #${job.number}`, job.title], `/worker/jobs/${job.id}`);
   await notifyUser(job.requesterId, "JOB_SCHEDULED", [`تمت جدولة طلبك #${job.number}`, job.title], [`Your request #${job.number} is scheduled`, job.title], `/tenant/requests/${job.id}`);
   return job;
+}
+
+/** Give an open, unassigned job to the least busy worker in its area. Returns false when nobody fits. */
+export async function autoAssignJob(jobId: string, actorId: string | null) {
+  const job = await db.job.findUnique({ where: { id: jobId } });
+  if (!job || job.assigneeId || (job.status !== "NEW" && job.status !== "SCHEDULED")) return false;
+  const when = job.scheduledFor && job.scheduledFor > new Date() ? job.scheduledFor : nextFullHour();
+  const pick = await pickWorker(job.siteId, when);
+  if (!pick.workerId) return false;
+  await assignJob(job.id, pick.workerId, when, actorId, "AUTO");
+  return true;
 }
 
 export async function startJob(jobId: string, workerId: string) {
