@@ -27,6 +27,7 @@ model Site {
   id        String     @id @default(cuid())
   name      String
   city      String
+  area      String? // service area code (see AREAS in src/lib/areas.ts); auto-assign only picks workers who cover it
   clientId  String
   client    Client     @relation(fields: [clientId], references: [id])
   units     Unit[]
@@ -65,6 +66,7 @@ model User {
   role            String // ADMIN | CLIENT | TENANT | WORKER
   locale          String         @default("ar")
   active          Boolean        @default(true)
+  areas           String         @default("") // workers: comma separated service area codes they cover
   clientId        String?
   client          Client?        @relation(fields: [clientId], references: [id])
   subcontractorId String?

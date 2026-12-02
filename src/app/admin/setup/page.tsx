@@ -1,6 +1,8 @@
 import { db } from "@/lib/db";
 import { getI18n } from "@/i18n";
-import { createClientAction, createSiteAction, createSubcontractorAction, createUnitAction, createUserAction } from "@/app/actions/admin";
+import { createClientAction, createSiteAction, createSubcontractorAction, createUnitAction, createUserAction, updateSiteAreaAction } from "@/app/actions/admin";
+import { siteArea } from "@/lib/areas";
+import { AreaCheckboxes, AreaSelect } from "@/components/AreaPicker";
 import { LOCALES } from "@/i18n/config";
 import { formatSAR } from "@/lib/money";
 import { adminOptions } from "@/lib/options";
@@ -69,16 +71,27 @@ export default async function Setup({ searchParams }: { searchParams: Promise<{ 
         <Section title={t("setup.sites")}>
           <ul className="flex flex-col gap-2 text-sm">
             {sites.map((s) => (
-              <li key={s.id} className="flex justify-between gap-3">
-                <span className="font-medium">{s.name}</span>
-                <span className="text-muted">{s.city} · {s.client.name}</span>
+              <li key={s.id} className="flex flex-wrap items-center justify-between gap-2">
+                <span>
+                  <span className="font-medium">{s.name}</span>
+                  <span className="text-muted"> · {s.city} · {s.client.name}</span>
+                </span>
+                <form action={updateSiteAreaAction} className="flex items-center gap-1">
+                  <input type="hidden" name="id" value={s.id} />
+                  <AreaSelect t={t} id={`area-${s.id}`} defaultValue={siteArea(s) ?? ""} className="input min-h-9 w-auto text-sm" />
+                  <SubmitButton className="btn-quiet btn min-h-9 px-2 text-xs">{t("common.save")}</SubmitButton>
+                </form>
               </li>
             ))}
           </ul>
           <AddForm action={createSiteAction} label={t("setup.addSite")}>
             <Field name="name" label={t("setup.name")} required />
             <Field name="city" label={t("setup.city")} required />
-            <div className="sm:col-span-2">
+            <div>
+              <label className="label" htmlFor="site-area">{t("setup.area")}</label>
+              <AreaSelect t={t} id="site-area" required />
+            </div>
+            <div>
               <label className="label" htmlFor="site-client">{t("setup.client")}</label>
               <select id="site-client" name="clientId" className="input">{clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
             </div>
@@ -187,6 +200,10 @@ export default async function Setup({ searchParams }: { searchParams: Promise<{ 
               {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
           </div>
+          <fieldset className="sm:col-span-2">
+            <legend className="label">{t("setup.areasForWorker")}</legend>
+            <AreaCheckboxes t={t} />
+          </fieldset>
           <Field name="employeeNo" label={`${t("setup.employeeNo")} (${t("setup.employeeNoHint")})`} dir="ltr" placeholder="AM-1001" />
           <Field name="email" label={`${t("setup.email")} (${t("common.optional")})`} type="email" dir="ltr" />
         </AddForm>

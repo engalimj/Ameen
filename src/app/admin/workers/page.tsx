@@ -2,7 +2,10 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { getI18n } from "@/i18n";
 import { isOverdue } from "@/lib/constants";
-import { updateEmployeeNoAction } from "@/app/actions/admin";
+import { updateEmployeeNoAction, updateWorkerAreasAction } from "@/app/actions/admin";
+import { workerAreas } from "@/lib/areas";
+import { AreaCheckboxes } from "@/components/AreaPicker";
+import { SubmitButton } from "@/components/SubmitButton";
 import { Empty, PageHeader } from "@/components/PortalShell";
 import { Chip } from "@/components/StatusChip";
 
@@ -28,7 +31,7 @@ export default async function Workers({ searchParams }: { searchParams: Promise<
 
   return (
     <>
-      <PageHeader title={t("nav.workers")} sub={t("workers.sub")} action={<Link href="/admin/setup" className="btn-secondary btn">{t("setup.addUser")}</Link>} />
+      <PageHeader title={t("nav.workers")} sub={t("workers.sub")} action={<Link href="/admin/workers/new" className="btn-primary btn">{t("admin.addWorker")}</Link>} />
       <form className="mb-4 flex gap-2" role="search">
         <input name="q" defaultValue={query} placeholder={t("workers.searchPh")} className="input max-w-sm" aria-label={t("workers.searchPh")} />
         <button className="btn-secondary btn">{t("workers.search")}</button>
@@ -41,7 +44,7 @@ export default async function Workers({ searchParams }: { searchParams: Promise<
           <table className="table">
             <thead>
               <tr>
-                <th>{t("setup.employeeNo")}</th><th>{t("setup.name")}</th><th>{t("workers.company")}</th>
+                <th>{t("setup.employeeNo")}</th><th>{t("setup.name")}</th><th>{t("workers.company")}</th><th>{t("workers.areas")}</th>
                 <th>{t("workers.today")}</th><th>{t("workers.open")}</th><th>{t("client.needsApproval")}</th><th></th>
               </tr>
             </thead>
@@ -51,6 +54,7 @@ export default async function Workers({ searchParams }: { searchParams: Promise<
                 const today = open.filter((j) => !j.scheduledFor || j.scheduledFor < endOfToday).length;
                 const waiting = w.assigned.length - open.length;
                 const late = w.assigned.filter((j) => isOverdue(j)).length;
+                const areas = workerAreas(w);
                 return (
                   <tr key={w.id}>
                     <td>
@@ -65,6 +69,21 @@ export default async function Workers({ searchParams }: { searchParams: Promise<
                       <p className="text-xs text-muted" dir="ltr">{w.phone.replace("+966", "0")}</p>
                     </td>
                     <td className="text-muted">{w.subcontractor?.name ?? "—"}</td>
+                    <td className="min-w-40">
+                      {areas.length ? (
+                        <p>{areas.map((a) => t(`area.${a}`)).join("، ")}</p>
+                      ) : (
+                        <p className="text-urgent-ink">{t("workers.noAreas")}</p>
+                      )}
+                      <details>
+                        <summary className="cursor-pointer text-xs text-sage-deep">{t("workers.editAreas")}</summary>
+                        <form action={updateWorkerAreasAction} className="mt-2 flex w-72 flex-col gap-2">
+                          <input type="hidden" name="id" value={w.id} />
+                          <AreaCheckboxes t={t} selected={areas} />
+                          <SubmitButton className="btn-secondary btn min-h-9 text-sm">{t("common.save")}</SubmitButton>
+                        </form>
+                      </details>
+                    </td>
                     <td className="font-semibold">{today}</td>
                     <td>
                       {open.length} {late > 0 && <Chip kind="OVERDUE" label={t("status.OVERDUE")} />}

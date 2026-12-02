@@ -2,7 +2,8 @@ import Link from "next/link";
 import type { Job, Site, Unit, User } from "@prisma/client";
 import type { T } from "@/i18n";
 import { isOverdue } from "@/lib/constants";
-import { quickAssignAction } from "@/app/actions/admin";
+import { autoAssignAction, quickAssignAction } from "@/app/actions/admin";
+import { coversSite, siteArea } from "@/lib/areas";
 import { riyadhInputValue, workerLabel } from "@/lib/options";
 import { Chip, StatusChip } from "./StatusChip";
 import { SubmitButton } from "./SubmitButton";
@@ -31,7 +32,10 @@ export function QuickAssignList({
   const nextHour = riyadhInputValue(new Date(Math.ceil(Date.now() / 3600_000) * 3600_000));
   return (
     <ul className="flex flex-col gap-2">
-      {jobs.map((job) => (
+      {jobs.map((job) => {
+        const area = siteArea(job.site);
+        const eligible = workers.filter((w) => coversSite(w, job.site));
+        return (
         <li key={job.id} className="card flex flex-col gap-3 lg:flex-row lg:items-center">
           <Link href={`/admin/jobs/${job.id}`} className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
@@ -43,15 +47,16 @@ export function QuickAssignList({
             </div>
             <p className="mt-1 truncate font-semibold">{job.title}</p>
             <p className="text-sm text-muted">
-              {job.site.name}{job.unit ? ` · ${job.unit.label}` : ""} · <bdi>{fmt(job.createdAt)}</bdi>
+              {job.site.name}{job.unit ? ` · ${job.unit.label}` : ""} · {area ? t(`area.${area}`) : <span className="text-urgent-ink">{t("admin.noArea")}</span>} · <bdi>{fmt(job.createdAt)}</bdi>
             </p>
           </Link>
-          <form action={quickAssignAction} className="flex flex-wrap items-center gap-2 lg:w-[460px] lg:flex-nowrap">
+          <div className="flex flex-col gap-2 lg:w-[540px]">
+          <form action={quickAssignAction} className="flex flex-wrap items-center gap-2 lg:flex-nowrap">
             <input type="hidden" name="jobId" value={job.id} />
             <input type="hidden" name="back" value={back} />
             <select name="assigneeId" required defaultValue="" className="input min-h-10 flex-1 text-sm" aria-label={t("job.assignee")}>
               <option value="" disabled>{t("admin.pickWorker")}</option>
-              {workers.map((w) => (
+              {eligible.map((w) => (
                 <option key={w.id} value={w.id}>
                   {workerLabel(w)} ({t("workers.openShort", { count: load[w.id] ?? 0 })})
                 </option>
@@ -60,8 +65,18 @@ export function QuickAssignList({
             <input name="scheduledFor" type="datetime-local" defaultValue={nextHour} className="input min-h-10 w-auto text-sm" aria-label={t("job.scheduledFor")} />
             <SubmitButton className="btn-primary btn min-h-10 text-sm">{t("admin.assignShort")}</SubmitButton>
           </form>
+          {area && eligible.length > 0 && (
+            <form action={autoAssignAction} className="flex justify-end">
+              <input type="hidden" name="jobId" value={job.id} />
+              <input type="hidden" name="back" value={back} />
+              <SubmitButton className="btn-quiet btn min-h-8 px-2 text-xs text-sage-deep">{t("admin.auto")}</SubmitButton>
+            </form>
+          )}
+          {area && eligible.length === 0 && <p className="text-xs text-urgent-ink">{t("admin.noWorkerError")}</p>}
+          </div>
         </li>
-      ))}
+        );
+      })}
     </ul>
   );
 }

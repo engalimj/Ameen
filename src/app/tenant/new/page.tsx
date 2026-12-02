@@ -3,6 +3,7 @@ import { getI18n } from "@/i18n";
 import { createRequest } from "@/app/actions/tenant";
 import { BackLink, PageHeader } from "@/components/PortalShell";
 import { SubmitButton } from "@/components/SubmitButton";
+import { MediaPicker } from "@/components/MediaPicker";
 
 const CATEGORIES = ["PLUMBING", "ELECTRICAL", "AC", "CLEANING", "OTHER"] as const;
 
@@ -35,8 +36,11 @@ export default async function NewRequest({ searchParams }: { searchParams: Promi
           <textarea id="description" name="description" rows={3} className="input" maxLength={1000} />
         </div>
         <div>
-          <label htmlFor="photos" className="label">{t("request.photos")} <span className="text-muted">({t("common.optional")})</span></label>
-          <input id="photos" name="photos" type="file" accept="image/*" capture="environment" multiple className="block w-full text-sm file:me-3 file:rounded-xl file:border-0 file:bg-sage-tint file:px-4 file:py-2.5 file:font-semibold file:text-sage-deep" />
+          <p className="label">{t("request.photos")} <span className="text-muted">({t("common.optional")})</span></p>
+          <MediaPicker
+            name="photos"
+            labels={{ add: t("request.addMedia"), hint: t("request.mediaHint"), tooLong: t("request.videoTooLong"), tooBig: t("request.fileTooBig"), remove: t("request.remove") }}
+          />
         </div>
         <fieldset>
           <legend className="label">{t("job.priority")}</legend>

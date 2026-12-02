@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { isVideoUrl } from "@/lib/media";
 import type { Job, JobCheck, Photo, JobEvent, Site, Unit, User } from "@prisma/client";
 import type { T } from "@/i18n";
 import { isOverdue } from "@/lib/constants";
@@ -151,9 +152,13 @@ export function JobPhotos({ photos, t }: { photos: Photo[]; t: T }) {
           <h2 className="h2">{t(`photo.${kind}` as never)}</h2>
           <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-4">
             {list.map((p) => (
+              isVideoUrl(p.url) ? (
+                <video key={p.id} src={p.url} controls playsInline preload="metadata" className="col-span-2 aspect-video w-full rounded-xl bg-slate" aria-label={t(`photo.${kind}` as never)} />
+              ) : (
               <a key={p.id} href={p.url} target="_blank" rel="noreferrer" className="block aspect-square overflow-hidden rounded-xl bg-sand">
                 <img src={p.url} alt={t(`photo.${kind}` as never)} className="h-full w-full object-cover" />
               </a>
+              )
             ))}
           </div>
         </div>
@@ -180,6 +185,7 @@ export function JobTimeline({ events, t, fmtDateTime }: { events: JobEvent[]; t:
 }
 
 function eventNote(e: JobEvent, t: T) {
+  if (e.action === "ASSIGNED" && e.note === "AUTO") return t("event.autoNote");
   if (e.action !== "PROBLEM" || !e.note) return e.note;
   const [code, ...rest] = e.note.split("|");
   const label = /^[A-Z_]+$/.test(code) ? t(`problem.${code}` as never) : code;

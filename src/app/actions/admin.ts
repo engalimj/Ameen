@@ -4,9 +4,11 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireRole } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { assignJob, createJob, generateScheduledJobs } from "@/lib/jobs";
+import { assignJob, autoAssignJob, createJob, generateScheduledJobs, workerCoversJob } from "@/lib/jobs";
 import { addBillLine, generateBills, markBillPaid } from "@/lib/payments";
 import { runReminders, sendBillReminder } from "@/lib/reminders";
+import { notifyInApp, sendWhatsApp } from "@/lib/messaging";
+import { areasValue, coversSite, isArea } from "@/lib/areas";
 import { normalizePhone } from "@/lib/phone";
 import { sarToHalalas } from "@/lib/money";
 import { FREQUENCIES, JOB_TYPES, LINE_KINDS, PRIORITIES, ROLES } from "@/lib/constants";
@@ -26,8 +28,33 @@ export async function assignAction(formData: FormData) {
   const assigneeId = str(formData, "assigneeId");
   const when = riyadhLocal(str(formData, "scheduledFor"));
   if (!assigneeId || !when) redirect(`/admin/jobs/${jobId}?error=assign`);
+  if (!(await workerCoversJob(jobId, assigneeId))) redirect(`/admin/jobs/${jobId}?error=area`);
   await assignJob(jobId, assigneeId, when, admin.id);
   redirect(`/admin/jobs/${jobId}?assigned=1`);
+}
+
+/** Let the system pick: the worker in the job's area with the fewest jobs that day. */
+export async function autoAssignAction(formData: FormData) {
+  const admin = await requireRole("ADMIN");
+  const jobId = str(formData, "jobId");
+  const back = str(formData, "back") || `/admin/jobs/${jobId}`;
+  const ok = await autoAssignJob(jobId, admin.id);
+  revalidatePath(back);
+  redirect(withParam(back, ok ? "assigned=1" : "error=noWorker"));
+}
+
+/** Auto-assign every open job that has no worker yet. */
+export async function autoAssignAllAction() {
+  const admin = await requireRole("ADMIN");
+  const jobs = await db.job.findMany({ where: { assigneeId: null, status: { in: ["NEW", "SCHEDULED"] } }, orderBy: [{ priority: "desc" }, { createdAt: "asc" }], select: { id: true } });
+  let done = 0;
+  for (const j of jobs) if (await autoAssignJob(j.id, admin.id)) done++;
+  revalidatePath("/admin");
+  redirect(`/admin?auto=${done}&left=${jobs.length - done}`);
+}
+
+function withParam(url: string, param: string) {
+  return url.includes("?") ? `${url}&${param}` : `${url}?${param}`;
 }
 
 export async function createJobAction(formData: FormData) {
@@ -42,6 +69,11 @@ export async function createJobAction(formData: FormData) {
     .safeParse({ type: str(formData, "type"), title: str(formData, "title"), siteId: str(formData, "siteId"), priority: str(formData, "priority") || "NORMAL" });
   if (!parsed.success) redirect("/admin/jobs/new?error=1");
   const when = riyadhLocal(str(formData, "scheduledFor"));
+  const chosen = opt(formData, "assigneeId");
+  if (chosen) {
+    const [site, worker] = await Promise.all([db.site.findUnique({ where: { id: parsed.data.siteId } }), db.user.findUnique({ where: { id: chosen } })]);
+    if (!site || !worker || !coversSite(worker, site)) redirect("/admin/jobs/new?error=area");
+  }
   const job = await createJob({
     ...parsed.data,
     description: opt(formData, "description") ?? undefined,
@@ -148,7 +180,8 @@ export async function createClientAction(formData: FormData) {
 
 export async function createSiteAction(formData: FormData) {
   await requireRole("ADMIN");
-  await db.site.create({ data: { name: str(formData, "name"), city: str(formData, "city"), clientId: str(formData, "clientId") } });
+  const area = str(formData, "area");
+  await db.site.create({ data: { name: str(formData, "name"), city: str(formData, "city"), area: isArea(area) ? area : null, clientId: str(formData, "clientId") } });
   revalidatePath("/admin/setup");
 }
 
@@ -194,6 +227,7 @@ export async function createUserAction(formData: FormData) {
       clientId: role === "CLIENT" ? opt(formData, "clientId") : null,
       unitId: role === "TENANT" ? opt(formData, "unitId") : null,
       subcontractorId: role === "WORKER" ? opt(formData, "subcontractorId") : null,
+      areas: role === "WORKER" ? areasValue(formData.getAll("areas")) : "",
     },
   });
   redirect("/admin/setup?created=1");
@@ -221,8 +255,105 @@ export async function quickAssignAction(formData: FormData) {
   const assigneeId = str(formData, "assigneeId");
   const back = str(formData, "back") || "/admin";
   if (!assigneeId) redirect(back);
+  if (!(await workerCoversJob(jobId, assigneeId))) redirect(withParam(back, "error=area"));
   const when = riyadhLocal(str(formData, "scheduledFor")) ?? new Date(Math.ceil(Date.now() / 3600_000) * 3600_000);
   await assignJob(jobId, assigneeId, when, admin.id);
   revalidatePath(back);
-  redirect(back.includes("?") ? `${back}&assigned=1` : `${back}?assigned=1`);
+  redirect(withParam(back, "assigned=1"));
+}
+
+// ---- Quick add from the operations page: a client, a field worker ----
+
+/** A new client with its owner contact (who signs in to the owner portal) and, optionally, its first site. */
+export async function createClientWithOwnerAction(formData: FormData) {
+  await requireRole("ADMIN");
+  const name = str(formData, "name");
+  const ownerName = str(formData, "ownerName");
+  const phone = normalizePhone(str(formData, "phone"));
+  const start = new Date(str(formData, "contractStart"));
+  const end = new Date(str(formData, "contractEnd"));
+  if (!name || !ownerName || !phone || isNaN(start.getTime()) || isNaN(end.getTime())) redirect("/admin/clients/new?error=1");
+  if (await db.user.findUnique({ where: { phone } })) redirect("/admin/clients/new?error=phone");
+  const siteName = str(formData, "siteName");
+  const area = str(formData, "area");
+  await db.client.create({
+    data: {
+      name,
+      contractStart: start,
+      contractEnd: end,
+      monthlyFee: sarToHalalas(str(formData, "monthlyFee")),
+      users: { create: { name: ownerName, phone, role: "CLIENT", locale: str(formData, "locale") || "ar", email: opt(formData, "email") } },
+      ...(siteName ? { sites: { create: { name: siteName, city: str(formData, "city") || area.charAt(0) + area.slice(1).toLowerCase(), area: isArea(area) ? area : null } } } : {}),
+    },
+  });
+  revalidatePath("/admin/setup");
+  redirect("/admin?added=client");
+}
+
+/** A new field worker with the areas they cover. */
+export async function createWorkerAction(formData: FormData) {
+  await requireRole("ADMIN");
+  const phone = normalizePhone(str(formData, "phone"));
+  const name = str(formData, "name");
+  const areas = areasValue(formData.getAll("areas"));
+  if (!name || !phone) redirect("/admin/workers/new?error=1");
+  if (!areas) redirect("/admin/workers/new?error=areas");
+  if (await db.user.findUnique({ where: { phone } })) redirect("/admin/workers/new?error=phone");
+  const employeeNo = opt(formData, "employeeNo")?.toUpperCase() ?? null;
+  if (employeeNo && (await db.user.findFirst({ where: { employeeNo } }))) redirect("/admin/workers/new?error=employeeNo");
+  await db.user.create({
+    data: { name, phone, role: "WORKER", areas, employeeNo, locale: str(formData, "locale") || "ar", subcontractorId: opt(formData, "subcontractorId") },
+  });
+  revalidatePath("/admin/workers");
+  redirect("/admin?added=worker");
+}
+
+export async function updateWorkerAreasAction(formData: FormData) {
+  await requireRole("ADMIN");
+  await db.user.update({ where: { id: str(formData, "id"), role: "WORKER" }, data: { areas: areasValue(formData.getAll("areas")) } });
+  revalidatePath("/admin/workers");
+}
+
+export async function updateSiteAreaAction(formData: FormData) {
+  await requireRole("ADMIN");
+  const area = str(formData, "area");
+  await db.site.update({ where: { id: str(formData, "id") }, data: { area: isArea(area) ? area : null } });
+  revalidatePath("/admin/setup");
+}
+
+// ---- Payments: message or remind many tenants at once ----
+
+function selectedBills(formData: FormData) {
+  return [...new Set(formData.getAll("billId").map(String).filter(Boolean))];
+}
+
+/** Send one message to the tenants of every selected bill, on WhatsApp and in the app. */
+export async function bulkMessageAction(formData: FormData) {
+  await requireRole("ADMIN");
+  const period = str(formData, "period");
+  const message = str(formData, "message").slice(0, 1000);
+  const ids = selectedBills(formData);
+  if (!ids.length || !message) redirect(`/admin/payments?month=${period}&bulkError=1`);
+  const bills = await db.bill.findMany({ where: { id: { in: ids } }, include: { unit: { include: { tenants: { where: { active: true, role: "TENANT" } } } } } });
+  const tenants = new Map(bills.flatMap((b) => b.unit.tenants).map((u) => [u.id, u]));
+  let sent = 0;
+  for (const u of tenants.values()) {
+    const text = u.locale === "ar" ? `مرحبًا ${u.name}،\n${message}\nأمين · منشأتك في أيدٍ أمينة` : `Hello ${u.name},\n${message}\nAmeen · Your facilities, in trusted hands`;
+    // Business-initiated WhatsApp needs an approved template; "general_notice" takes {name} and {message}.
+    const res = await sendWhatsApp(u.phone, text, { name: "general_notice", language: u.locale, params: [u.name, message] });
+    await notifyInApp(u.id, "MESSAGE", u.locale === "ar" ? "رسالة من أمين" : "Message from Ameen", text, "/tenant/payments");
+    if (res.ok) sent++;
+  }
+  redirect(`/admin/payments?month=${period}&messaged=${sent}`);
+}
+
+/** Send a payment reminder now for every selected bill that is still due. */
+export async function bulkRemindAction(formData: FormData) {
+  await requireRole("ADMIN");
+  const period = str(formData, "period");
+  const ids = selectedBills(formData);
+  if (!ids.length) redirect(`/admin/payments?month=${period}&bulkError=1`);
+  let sent = 0;
+  for (const id of ids) sent += await sendBillReminder(id, "MANUAL", true);
+  redirect(`/admin/payments?month=${period}&reminded=${sent}`);
 }

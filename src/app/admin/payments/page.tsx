@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { getI18n } from "@/i18n";
-import { addLineAction, generateBillsAction, markPaidAction, remindNowAction, runRemindersAction } from "@/app/actions/admin";
+import { addLineAction, bulkMessageAction, bulkRemindAction, generateBillsAction, markPaidAction, remindNowAction, runRemindersAction } from "@/app/actions/admin";
+import { BULK_FORM, BulkBar } from "./BulkBar";
 import { formatSAR } from "@/lib/money";
 import { billTotal, gatewayName, payLink, periodOf, splitTotals } from "@/lib/payments";
 import { currentStage } from "@/lib/reminders";
@@ -9,7 +10,7 @@ import { PageHeader, Stat } from "@/components/PortalShell";
 import { SubmitButton } from "@/components/SubmitButton";
 import { Chip } from "@/components/StatusChip";
 
-export default async function AdminPayments({ searchParams }: { searchParams: Promise<{ month?: string; generated?: string; reminded?: string }> }) {
+export default async function AdminPayments({ searchParams }: { searchParams: Promise<{ month?: string; generated?: string; reminded?: string; messaged?: string; bulkError?: string }> }) {
   const { t, fmtDate, fmtDateTime, locale } = await getI18n();
   const sp = await searchParams;
   const period = sp.month && /^\d{4}-\d{2}$/.test(sp.month) ? sp.month : periodOf(new Date());
@@ -57,13 +58,30 @@ export default async function AdminPayments({ searchParams }: { searchParams: Pr
       </div>
       {sp.generated && <p role="status" className="mb-4 rounded-xl bg-done-bg px-4 py-3 text-done-ink">{t("adminPay.generated", { count: sp.generated })}</p>}
       {sp.reminded && <p role="status" className="mb-4 rounded-xl bg-done-bg px-4 py-3 text-done-ink">{t("adminPay.reminded", { count: sp.reminded })}</p>}
+      {sp.messaged && <p role="status" className="mb-4 rounded-xl bg-done-bg px-4 py-3 text-done-ink">{t("adminPay.messaged", { count: sp.messaged })}</p>}
+      {sp.bulkError && <p role="alert" className="mb-4 rounded-xl bg-urgent-bg px-4 py-3 text-urgent-ink">{t("adminPay.bulkError")}</p>}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label={t("clientPay.collected")} value={`${formatSAR(totals.paid, locale)}`} tone="good" />
         <Stat label={t("clientPay.outstanding")} value={formatSAR(totals.all - totals.paid, locale)} tone={totals.all - totals.paid ? "warn" : "good"} />
         <Stat label={t("adminPay.ownerTotal")} value={formatSAR(totals.owner, locale)} />
         <Stat label={t("adminPay.ameenTotal")} value={formatSAR(totals.ameen, locale)} />
       </div>
-      <ul className="mt-6 flex flex-col gap-3">
+      <BulkBar
+        period={period}
+        total={bills.length}
+        messageAction={bulkMessageAction}
+        remindAction={bulkRemindAction}
+        labels={{
+          selectAll: t("adminPay.selectAll"),
+          selected: t("adminPay.selected"),
+          title: t("adminPay.bulkTitle"),
+          ph: t("adminPay.bulkPh"),
+          send: t("adminPay.bulkSend"),
+          remind: t("adminPay.bulkRemind"),
+          hint: t("adminPay.bulkHint"),
+        }}
+      />
+      <ul className="mt-3 flex flex-col gap-3">
         {bills.map((b) => {
           const state = b.status === "PAID" ? "PAID" : b.dueDate < now ? "LATE" : "DUE";
           const split = splitTotals(b.lines);
@@ -71,11 +89,14 @@ export default async function AdminPayments({ searchParams }: { searchParams: Pr
           return (
             <li key={b.id} className="card">
               <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
+                <div className="flex items-start gap-3">
+                  <input type="checkbox" name="billId" value={b.id} form={BULK_FORM} className="mt-1 size-5 shrink-0 cursor-pointer accent-sage-deep" aria-label={`${t("adminPay.select")} ${b.unit.site.name} · ${b.unit.label}`} />
+                  <div>
                   <p className="font-semibold">{b.unit.site.name} · {b.unit.label}</p>
                   <p className="text-sm text-muted">
                     {b.unit.tenants.map((x) => x.name).join(", ") || t("adminPay.noTenant")} · {t("pay.due")} {fmtDate(b.dueDate)}
                   </p>
+                  </div>
                 </div>
                 <div className="flex items-center gap-3">
                   <Chip kind={state} label={t(`bill.${state}`)} />
