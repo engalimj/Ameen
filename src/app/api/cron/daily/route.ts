@@ -1,4 +1,4 @@
-import { generateScheduledJobs } from "@/lib/jobs";
+import { autoApproveStale, generateScheduledJobs } from "@/lib/jobs";
 import { generateBills, periodOf } from "@/lib/payments";
 import { runReminders } from "@/lib/reminders";
 
@@ -15,5 +15,6 @@ export async function GET(req: Request) {
   const nextMonth = periodOf(new Date(now.getFullYear(), now.getMonth() + 1, 1));
   const bills = (await generateBills(periodOf(now))) + (now.getDate() >= 20 ? await generateBills(nextMonth) : 0);
   const reminders = await runReminders(now);
-  return Response.json({ jobs, bills, reminders });
+  const autoApproved = await autoApproveStale(now);
+  return Response.json({ jobs, bills, reminders, autoApproved });
 }

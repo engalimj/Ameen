@@ -1,3 +1,4 @@
+import { autoApproveStale } from "@/lib/jobs";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
@@ -10,6 +11,8 @@ import { PageHeader, Stat } from "@/components/PortalShell";
 
 export default async function ClientHome() {
   const user = await requireRole("CLIENT");
+  // The daily job also does this; running it here keeps the deadline exact between runs.
+  await autoApproveStale();
   const { t, fmtDate } = await getI18n();
   const clientId = user.clientId ?? "-";
   const client = await db.client.findUnique({ where: { id: clientId }, include: { sites: { include: { _count: { select: { units: true } } } } } });

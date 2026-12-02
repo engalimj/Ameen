@@ -653,5 +653,14 @@
   "clients.none": "No clients yet.",
   "home.autoSub": "Tap to assign",
   "home.back": "Home",
-  "jobs.open": "Open"
+  "jobs.open": "Open",
+  "event.approvedByAdmin": "By the Ameen team, on the owner's behalf",
+  "event.approvedAuto": "Automatically: the owner didn't respond within 48 hours",
+  "admin.waitingOwner": "Waiting for owner approval",
+  "admin.reviewTitle": "Review on the owner's behalf",
+  "admin.reviewSub": "The owner is waiting to approve this. If they don't respond, it is approved automatically on {date}. You can approve or send it back now; the owner is told.",
+  "admin.approveForOwner": "Approve",
+  "admin.approved": "Approved. The owner has been told.",
+  "admin.sentBack": "Sent back to the technician.",
+  "client.autoApproveHint": "If you don't respond, it is approved automatically on {date}."
 }

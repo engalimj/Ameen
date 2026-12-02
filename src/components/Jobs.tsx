@@ -186,6 +186,8 @@ export function JobTimeline({ events, t, fmtDateTime }: { events: JobEvent[]; t:
 
 function eventNote(e: JobEvent, t: T) {
   if (e.action === "ASSIGNED" && e.note === "AUTO") return t("event.autoNote");
+  if (e.action === "APPROVED" && e.note === "ADMIN") return t("event.approvedByAdmin");
+  if (e.action === "APPROVED" && e.note === "AUTO") return t("event.approvedAuto");
   if (e.action !== "PROBLEM" || !e.note) return e.note;
   const [code, ...rest] = e.note.split("|");
   const label = /^[A-Z_]+$/.test(code) ? t(`problem.${code}` as never) : code;

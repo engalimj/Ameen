@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
 import { getI18n } from "@/i18n";
 import { approveAction, rejectAction } from "@/app/actions/client";
+import { APPROVAL_HOURS } from "@/lib/constants";
 import { JobSummary, JobTimeline, jobInclude } from "@/components/Jobs";
 import { BackLink } from "@/components/PortalShell";
 import { SubmitButton } from "@/components/SubmitButton";
@@ -22,7 +23,9 @@ export default async function ClientJob({ params, searchParams }: { params: Prom
       {job.status === "NEEDS_APPROVAL" && (
         <section className="card flex flex-col gap-3">
           <h2 className="h2">{t("client.reviewTitle")}</h2>
-          <p className="text-sm text-muted">{t("client.reviewSub")}</p>
+          <p className="text-sm text-muted">
+            {t("client.reviewSub")} {t("client.autoApproveHint", { date: fmtDateTime(new Date((job.finishedAt ?? new Date()).getTime() + APPROVAL_HOURS * 3600_000)) })}
+          </p>
           <form action={approveAction}>
             <input type="hidden" name="jobId" value={job.id} />
             <SubmitButton className="btn-primary btn w-full"><Icon name="check" /> {t("client.approve")}</SubmitButton>

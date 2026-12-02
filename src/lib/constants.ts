@@ -21,6 +21,9 @@ export const LINE_PAYEE: Record<LineKind, "OWNER" | "AMEEN"> = {
   REPAIR: "AMEEN",
 };
 
+/** Finished jobs the owner hasn't approved or sent back within this many hours are approved automatically. */
+export const APPROVAL_HOURS = 48;
+
 /** Requests not started within this many hours are flagged overdue. */
 export const RESPONSE_HOURS = 4;
 
