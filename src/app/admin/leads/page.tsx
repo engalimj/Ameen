@@ -1,7 +1,7 @@
 import { db } from "@/lib/db";
 import { getI18n } from "@/i18n";
 import { updateLeadAction } from "@/app/actions/admin";
-import { Empty, PageHeader } from "@/components/PortalShell";
+import { BackLink, Empty, PageHeader } from "@/components/PortalShell";
 
 const STATUSES = ["NEW", "CONTACTED", "WON", "LOST"] as const;
 
@@ -10,6 +10,7 @@ export default async function Leads() {
   const leads = await db.lead.findMany({ orderBy: { createdAt: "desc" } });
   return (
     <>
+      <BackLink href="/admin/settings" label={t("nav.settings")} />
       <PageHeader title={t("nav.leads")} sub={t("leads.sub")} />
       {leads.length === 0 ? (
         <Empty text={t("leads.empty")} />

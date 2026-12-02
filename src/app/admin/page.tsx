@@ -6,15 +6,33 @@ import { JobList } from "@/components/Jobs";
 import { QuickAssignList } from "@/components/QuickAssign";
 import { adminOptions } from "@/lib/options";
 import { openJobsByWorker } from "@/lib/workload";
-import { PageHeader, Stat } from "@/components/PortalShell";
-import { Icon } from "@/components/Icon";
+import { PageHeader } from "@/components/PortalShell";
+import { Icon, type IconName } from "@/components/Icon";
+import { workerAreas } from "@/lib/areas";
+import { formatSAR } from "@/lib/money";
+import { billTotal, periodOf } from "@/lib/payments";
 import { SubmitButton } from "@/components/SubmitButton";
 import { autoAssignAllAction } from "@/app/actions/admin";
+
+/** One number on the home snapshot. Tapping it opens the page behind it. */
+function Tile({ href, icon, label, value, sub, tone = "plain" }: { href: string; icon: IconName; label: string; value: string | number; sub?: string; tone?: "plain" | "warn" | "good" }) {
+  const toneCls = tone === "warn" ? "text-urgent-ink" : tone === "good" ? "text-done-ink" : "text-slate";
+  return (
+    <Link href={href} className="card flex flex-col gap-1 p-4 transition-colors hover:bg-sage-tint/40">
+      <span className="flex items-center gap-1.5 text-sm text-muted">
+        <Icon name={icon} size={16} className="text-sage-deep" />
+        {label}
+      </span>
+      <span className={`text-2xl font-bold ${toneCls}`}>{value}</span>
+      {sub && <span className="truncate text-xs text-muted">{sub}</span>}
+    </Link>
+  );
+}
 
 type Search = { assigned?: string; added?: string; auto?: string; left?: string; error?: string };
 
 export default async function AdminHome({ searchParams }: { searchParams: Promise<Search> }) {
-  const { t, fmtDateTime } = await getI18n();
+  const { t, fmtDateTime, locale } = await getI18n();
   const { assigned, added, auto, left, error } = await searchParams;
   const [{ workers }, load] = await Promise.all([adminOptions(), openJobsByWorker()]);
   const open = await db.job.findMany({
@@ -23,10 +41,18 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
     orderBy: [{ priority: "desc" }, { createdAt: "asc" }],
   });
   const now = new Date();
-  const [lateBills, newLeads] = await Promise.all([
+  const [lateBills, newLeads, clients, sites, units, occupied, monthBills] = await Promise.all([
     db.bill.count({ where: { status: "DUE", dueDate: { lt: now } } }),
     db.lead.count({ where: { status: "NEW" } }),
+    db.client.count(),
+    db.site.count(),
+    db.unit.count(),
+    db.unit.count({ where: { tenants: { some: { active: true, role: "TENANT" } } } }),
+    db.bill.findMany({ where: { period: periodOf(now), status: { not: "CANCELLED" } }, select: { status: true, lines: { select: { amount: true } } } }),
   ]);
+  const collected = monthBills.filter((b) => b.status === "PAID").reduce((sum, b) => sum + billTotal(b.lines), 0);
+  const outstanding = monthBills.filter((b) => b.status === "DUE").reduce((sum, b) => sum + billTotal(b.lines), 0);
+  const noArea = workers.filter((w) => !workerAreas(w).length).length;
   const unassigned = open.filter((j) => !j.assigneeId);
   const overdue = open.filter((j) => isOverdue(j, now));
   const approval = open.filter((j) => j.status === "NEEDS_APPROVAL");
@@ -45,12 +71,18 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
         </p>
       )}
       {error && <p role="alert" className="mb-4 rounded-xl bg-urgent-bg px-4 py-3 text-urgent-ink">{t(error === "area" ? "admin.areaError" : "admin.noWorkerError")}</p>}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-        <Stat label={t("admin.unassigned")} value={unassigned.length} tone={unassigned.length ? "warn" : "good"} />
-        <Stat label={t("client.overdue")} value={overdue.length} tone={overdue.length ? "warn" : "good"} />
-        <Stat label={t("client.needsApproval")} value={approval.length} />
-        <Stat label={t("admin.lateBills")} value={lateBills} tone={lateBills ? "warn" : "good"} />
-        <Stat label={t("admin.newLeads")} value={newLeads} />
+      <h2 className="sr-only">{t("home.snapshot")}</h2>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
+        <Tile href="/admin/clients" icon="person" label={t("home.clients")} value={clients} />
+        <Tile href="/admin/clients" icon="building" label={t("home.sites")} value={sites} />
+        <Tile href="/admin/setup" icon="door" label={t("home.units")} value={units} sub={t("home.unitsSub", { count: occupied })} />
+        <Tile href="/admin/workers" icon="users" label={t("home.workers")} value={workers.length} sub={noArea ? t("home.workersSub", { count: noArea }) : t("home.workersAllSet")} tone={noArea ? "warn" : "plain"} />
+        <Tile href="/admin/jobs" icon="jobs" label={t("home.openJobs")} value={open.length} sub={t("home.openJobsSub", { count: unassigned.length })} tone={unassigned.length ? "warn" : "plain"} />
+        <Tile href="/admin/jobs" icon="clock" label={t("client.overdue")} value={overdue.length} tone={overdue.length ? "warn" : "good"} />
+        <Tile href="/admin/jobs?status=NEEDS_APPROVAL" icon="check" label={t("client.needsApproval")} value={approval.length} />
+        <Tile href="/admin/payments" icon="wallet" label={t("home.collected")} value={formatSAR(collected, locale)} sub={t("home.collectedSub", { amount: formatSAR(outstanding, locale) })} tone="good" />
+        <Tile href="/admin/payments" icon="alert" label={t("admin.lateBills")} value={lateBills} tone={lateBills ? "warn" : "good"} />
+        <Tile href="/admin/leads" icon="lead" label={t("admin.newLeads")} value={newLeads} />
       </div>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <Link href="/admin/clients/new" className="btn-secondary btn min-h-14 justify-center gap-2 text-base">

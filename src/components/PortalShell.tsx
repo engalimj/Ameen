@@ -12,11 +12,14 @@ export async function PortalShell({
   user,
   nav,
   portalLabel,
+  settings,
   children,
 }: {
   user: { id: string; name: string };
   nav: NavItem[];
   portalLabel: string;
+  /** A settings page shown as a gear button next to the bell, on every screen size. */
+  settings?: { href: string; label: string };
   children: React.ReactNode;
 }) {
   const { t, locale } = await getI18n();
@@ -50,6 +53,12 @@ export async function PortalShell({
             ))}
           </nav>
           <div className="ms-auto flex items-center gap-1">
+            {settings && (
+              <Link href={settings.href} className="btn-quiet btn min-h-9 gap-1.5 px-2.5 text-sm font-medium text-slate" aria-label={settings.label} title={settings.label}>
+                <Icon name="gear" />
+                <span className="hidden lg:inline">{settings.label}</span>
+              </Link>
+            )}
             <Link href="/notifications" className="btn-quiet btn relative min-h-9 px-2.5" aria-label={t("nav.notifications")}>
               <Icon name="bell" />
               {unread > 0 && (

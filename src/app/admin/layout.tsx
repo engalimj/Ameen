@@ -9,16 +9,15 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     <PortalShell
       user={user}
       portalLabel={t("portal.ADMIN")}
+      // One purpose per tab. Everything for adding or changing things sits behind Settings.
       nav={[
         { href: "/admin", label: t("nav.home"), icon: "home" },
         { href: "/admin/jobs", label: t("nav.jobs"), icon: "jobs" },
         { href: "/admin/workers", label: t("nav.workers"), icon: "users" },
+        { href: "/admin/clients", label: t("nav.clients"), icon: "building" },
         { href: "/admin/payments", label: t("nav.payments"), icon: "wallet" },
-        { href: "/admin/screens", label: t("nav.screens"), icon: "eye" },
-        { href: "/admin/schedules", label: t("nav.schedules"), icon: "calendar" },
-        { href: "/admin/setup", label: t("nav.setup"), icon: "sliders" },
-        { href: "/admin/leads", label: t("nav.leads"), icon: "lead" },
       ]}
+      settings={{ href: "/admin/settings", label: t("nav.settings") }}
     >
       {children}
     </PortalShell>

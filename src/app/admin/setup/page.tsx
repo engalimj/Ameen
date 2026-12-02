@@ -6,7 +6,7 @@ import { AreaCheckboxes, AreaSelect } from "@/components/AreaPicker";
 import { LOCALES } from "@/i18n/config";
 import { formatSAR } from "@/lib/money";
 import { adminOptions } from "@/lib/options";
-import { PageHeader } from "@/components/PortalShell";
+import { BackLink, PageHeader } from "@/components/PortalShell";
 import { SubmitButton } from "@/components/SubmitButton";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -47,6 +47,7 @@ export default async function Setup({ searchParams }: { searchParams: Promise<{ 
 
   return (
     <>
+      <BackLink href="/admin/settings" label={t("nav.settings")} />
       <PageHeader title={t("nav.setup")} sub={t("setup.sub")} />
       {sp.created && <p role="status" className="mb-4 rounded-xl bg-done-bg px-4 py-3 text-done-ink">{t("setup.userCreated")}</p>}
       {sp.error && <p role="alert" className="mb-4 rounded-xl bg-urgent-bg px-4 py-3 text-urgent-ink">{t(sp.error === "phone" ? "setup.phoneTaken" : sp.error === "employeeNo" ? "setup.employeeNoTaken" : "setup.userError")}</p>}

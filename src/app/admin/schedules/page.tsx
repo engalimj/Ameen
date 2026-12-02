@@ -3,7 +3,7 @@ import { getI18n } from "@/i18n";
 import { createScheduleAction, generateTodayAction, toggleScheduleAction } from "@/app/actions/admin";
 import { FREQUENCIES } from "@/lib/constants";
 import { adminOptions, workerLabel } from "@/lib/options";
-import { PageHeader } from "@/components/PortalShell";
+import { BackLink, PageHeader } from "@/components/PortalShell";
 import { SubmitButton } from "@/components/SubmitButton";
 import { Chip } from "@/components/StatusChip";
 
@@ -19,6 +19,7 @@ export default async function Schedules({ searchParams }: { searchParams: Promis
 
   return (
     <>
+      <BackLink href="/admin/settings" label={t("nav.settings")} />
       <PageHeader
         title={t("nav.schedules")}
         sub={t("schedules.sub")}
