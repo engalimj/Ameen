@@ -375,3 +375,122 @@ export async function adminRejectAction(formData: FormData) {
   await rejectJob(jobId, admin.id, reason);
   redirect(`/admin/jobs/${jobId}?sentBack=1`);
 }
+
+// ---- Edit or delete a client after it was added ----
+
+const back = (id: string, q: string) => `/admin/clients/${id}?${q}`;
+
+export async function updateClientAction(formData: FormData) {
+  await requireRole("ADMIN");
+  const id = str(formData, "id");
+  const name = str(formData, "name");
+  const start = new Date(str(formData, "contractStart"));
+  const end = new Date(str(formData, "contractEnd"));
+  if (!name || isNaN(start.getTime()) || isNaN(end.getTime())) redirect(back(id, "error=1"));
+  await db.client.update({ where: { id }, data: { name, contractStart: start, contractEnd: end, monthlyFee: sarToHalalas(str(formData, "monthlyFee")) } });
+  revalidatePath("/admin/clients");
+  redirect(back(id, "saved=1"));
+}
+
+/** Add a contact (owner portal sign-in) to a client, or update an existing one. */
+export async function saveClientContactAction(formData: FormData) {
+  await requireRole("ADMIN");
+  const clientId = str(formData, "clientId");
+  const userId = opt(formData, "userId");
+  const phone = normalizePhone(str(formData, "phone"));
+  const name = str(formData, "name");
+  if (!name || !phone) redirect(back(clientId, "error=contact"));
+  const taken = await db.user.findUnique({ where: { phone } });
+  if (taken && taken.id !== userId) redirect(back(clientId, "error=phone"));
+  const data = { name, phone, email: opt(formData, "email"), locale: str(formData, "locale") || "ar" };
+  if (userId) await db.user.update({ where: { id: userId, clientId, role: "CLIENT" }, data });
+  else await db.user.create({ data: { ...data, role: "CLIENT", clientId } });
+  revalidatePath(`/admin/clients/${clientId}`);
+  redirect(back(clientId, "saved=1"));
+}
+
+/** Take a contact off the client. They can no longer sign in; their history stays. */
+export async function removeClientContactAction(formData: FormData) {
+  await requireRole("ADMIN");
+  const clientId = str(formData, "clientId");
+  const userId = str(formData, "userId");
+  await db.user.update({ where: { id: userId, clientId, role: "CLIENT" }, data: { active: false, clientId: null, sessions: { deleteMany: {} } } });
+  redirect(back(clientId, "saved=1"));
+}
+
+export async function saveClientSiteAction(formData: FormData) {
+  await requireRole("ADMIN");
+  const clientId = str(formData, "clientId");
+  const siteId = opt(formData, "siteId");
+  const name = str(formData, "name");
+  const area = str(formData, "area");
+  if (!name) redirect(back(clientId, "error=site"));
+  const data = { name, city: str(formData, "city") || (isArea(area) ? area.charAt(0) + area.slice(1).toLowerCase() : ""), area: isArea(area) ? area : null };
+  if (siteId) await db.site.update({ where: { id: siteId, clientId }, data });
+  else await db.site.create({ data: { ...data, clientId } });
+  revalidatePath(`/admin/clients/${clientId}`);
+  redirect(back(clientId, "saved=1"));
+}
+
+/** A building can be removed only while nothing hangs on it (no jobs, no bills, no tenants). */
+export async function deleteClientSiteAction(formData: FormData) {
+  await requireRole("ADMIN");
+  const clientId = str(formData, "clientId");
+  const siteId = str(formData, "siteId");
+  const [jobs, bills, tenants] = await Promise.all([
+    db.job.count({ where: { siteId } }),
+    db.bill.count({ where: { unit: { siteId } } }),
+    db.user.count({ where: { unit: { siteId } } }),
+  ]);
+  if (jobs || bills || tenants) redirect(back(clientId, "error=siteInUse"));
+  await db.$transaction([db.schedule.deleteMany({ where: { siteId } }), db.unit.deleteMany({ where: { siteId } }), db.site.delete({ where: { id: siteId, clientId } })]);
+  redirect(back(clientId, "saved=1"));
+}
+
+/**
+ * Delete a client. With no jobs or bills yet, everything about it is removed.
+ * With history, it is archived instead so job and payment records stay intact:
+ * hidden from lists, its people can no longer sign in, schedules stop and unpaid
+ * bills are cancelled.
+ */
+export async function deleteClientAction(formData: FormData) {
+  await requireRole("ADMIN");
+  const id = str(formData, "id");
+  const siteIds = (await db.site.findMany({ where: { clientId: id }, select: { id: true } })).map((s) => s.id);
+  const [jobs, bills] = await Promise.all([
+    db.job.count({ where: { siteId: { in: siteIds } } }),
+    db.bill.count({ where: { unit: { siteId: { in: siteIds } } } }),
+  ]);
+  const people = { OR: [{ clientId: id }, { unit: { siteId: { in: siteIds } } }] };
+  if (!jobs && !bills) {
+    await db.$transaction([
+      db.user.updateMany({ where: people, data: { active: false, clientId: null, unitId: null } }),
+      db.schedule.deleteMany({ where: { siteId: { in: siteIds } } }),
+      db.unit.deleteMany({ where: { siteId: { in: siteIds } } }),
+      db.site.deleteMany({ where: { clientId: id } }),
+      db.client.delete({ where: { id } }),
+    ]);
+    revalidatePath("/admin/clients");
+    redirect("/admin/clients?deleted=1");
+  }
+  const users = await db.user.findMany({ where: people, select: { id: true } });
+  await db.$transaction([
+    db.client.update({ where: { id }, data: { archivedAt: new Date() } }),
+    db.user.updateMany({ where: { id: { in: users.map((u) => u.id) } }, data: { active: false } }),
+    db.session.deleteMany({ where: { userId: { in: users.map((u) => u.id) } } }),
+    db.schedule.updateMany({ where: { siteId: { in: siteIds } }, data: { active: false } }),
+    db.bill.updateMany({ where: { status: "DUE", unit: { siteId: { in: siteIds } } }, data: { status: "CANCELLED" } }),
+  ]);
+  revalidatePath("/admin/clients");
+  redirect("/admin/clients?archived=1");
+}
+
+/** Bring an archived client back. People need to be re-enabled one by one from Setup. */
+export async function restoreClientAction(formData: FormData) {
+  await requireRole("ADMIN");
+  const id = str(formData, "id");
+  await db.client.update({ where: { id }, data: { archivedAt: null } });
+  await db.user.updateMany({ where: { clientId: id, role: "CLIENT" }, data: { active: true } });
+  revalidatePath("/admin/clients");
+  redirect(back(id, "saved=1"));
+}

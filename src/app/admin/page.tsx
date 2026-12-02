@@ -46,9 +46,9 @@ export default async function AdminHome() {
     db.job.count({ where: { status: "COMPLETED", approvedAt: { gte: monthStart } } }),
     db.bill.count({ where: { status: "DUE", dueDate: { lt: now } } }),
     db.lead.count({ where: { status: "NEW" } }),
-    db.client.count(),
-    db.site.count(),
-    db.unit.count(),
+    db.client.count({ where: { archivedAt: null } }),
+    db.site.count({ where: { client: { archivedAt: null } } }),
+    db.unit.count({ where: { site: { client: { archivedAt: null } } } }),
     db.unit.count({ where: { tenants: { some: { active: true, role: "TENANT" } } } }),
     db.bill.findMany({ where: { period: periodOf(now), status: { not: "CANCELLED" } }, select: { status: true, lines: { select: { amount: true } } } }),
   ]);

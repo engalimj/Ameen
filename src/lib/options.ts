@@ -4,11 +4,11 @@ import { db } from "./db";
 /** Lists used by admin forms. */
 export async function adminOptions() {
   const [sites, units, workers, templates, clients, subs] = await Promise.all([
-    db.site.findMany({ include: { client: true }, orderBy: { name: "asc" } }),
-    db.unit.findMany({ include: { site: true }, orderBy: [{ siteId: "asc" }, { label: "asc" }] }),
+    db.site.findMany({ where: { client: { archivedAt: null } }, include: { client: true }, orderBy: { name: "asc" } }),
+    db.unit.findMany({ where: { site: { client: { archivedAt: null } } }, include: { site: true }, orderBy: [{ siteId: "asc" }, { label: "asc" }] }),
     db.user.findMany({ where: { role: "WORKER", active: true }, include: { subcontractor: true }, orderBy: [{ employeeNo: "asc" }, { name: "asc" }] }),
     db.checklistTemplate.findMany({ orderBy: { name: "asc" } }),
-    db.client.findMany({ orderBy: { name: "asc" } }),
+    db.client.findMany({ where: { archivedAt: null }, orderBy: { name: "asc" } }),
     db.subcontractor.findMany({ orderBy: { name: "asc" } }),
   ]);
   return { sites, units, workers, templates, clients, subs };
