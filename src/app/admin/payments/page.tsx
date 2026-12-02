@@ -6,7 +6,7 @@ import { BULK_FORM, BulkBar } from "./BulkBar";
 import { formatSAR } from "@/lib/money";
 import { billTotal, gatewayName, payLink, periodOf, splitTotals } from "@/lib/payments";
 import { currentStage } from "@/lib/reminders";
-import { PageHeader, Stat } from "@/components/PortalShell";
+import { BackLink, PageHeader, Stat } from "@/components/PortalShell";
 import { SubmitButton } from "@/components/SubmitButton";
 import { Chip } from "@/components/StatusChip";
 
@@ -34,6 +34,7 @@ export default async function AdminPayments({ searchParams }: { searchParams: Pr
 
   return (
     <>
+      <BackLink href="/admin" label={t("home.back")} />
       <PageHeader
         title={t("nav.payments")}
         sub={t("adminPay.sub")}

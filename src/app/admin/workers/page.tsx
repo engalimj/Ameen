@@ -6,12 +6,12 @@ import { updateEmployeeNoAction, updateWorkerAreasAction } from "@/app/actions/a
 import { workerAreas } from "@/lib/areas";
 import { AreaCheckboxes } from "@/components/AreaPicker";
 import { SubmitButton } from "@/components/SubmitButton";
-import { Empty, PageHeader } from "@/components/PortalShell";
+import { BackLink, Empty, PageHeader } from "@/components/PortalShell";
 import { Chip } from "@/components/StatusChip";
 
-export default async function Workers({ searchParams }: { searchParams: Promise<{ q?: string; error?: string }> }) {
+export default async function Workers({ searchParams }: { searchParams: Promise<{ q?: string; error?: string; added?: string }> }) {
   const { t } = await getI18n();
-  const { q, error } = await searchParams;
+  const { q, error, added } = await searchParams;
   const query = (q ?? "").trim();
   const workers = await db.user.findMany({
     where: {
@@ -31,6 +31,8 @@ export default async function Workers({ searchParams }: { searchParams: Promise<
 
   return (
     <>
+      <BackLink href="/admin" label={t("home.back")} />
+      {added && <p role="status" className="mb-4 rounded-xl bg-done-bg px-4 py-3 text-done-ink">{t("admin.workerAdded")}</p>}
       <PageHeader title={t("nav.workers")} sub={t("workers.sub")} action={<Link href="/admin/workers/new" className="btn-primary btn">{t("admin.addWorker")}</Link>} />
       <form className="mb-4 flex gap-2" role="search">
         <input name="q" defaultValue={query} placeholder={t("workers.searchPh")} className="input max-w-sm" aria-label={t("workers.searchPh")} />

@@ -10,7 +10,7 @@ export default async function Leads() {
   const leads = await db.lead.findMany({ orderBy: { createdAt: "desc" } });
   return (
     <>
-      <BackLink href="/admin/settings" label={t("nav.settings")} />
+      <BackLink href="/admin" label={t("home.back")} />
       <PageHeader title={t("nav.leads")} sub={t("leads.sub")} />
       {leads.length === 0 ? (
         <Empty text={t("leads.empty")} />

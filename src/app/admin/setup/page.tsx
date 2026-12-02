@@ -9,9 +9,9 @@ import { adminOptions } from "@/lib/options";
 import { BackLink, PageHeader } from "@/components/PortalShell";
 import { SubmitButton } from "@/components/SubmitButton";
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({ title, id, children }: { title: string; id?: string; children: React.ReactNode }) {
   return (
-    <section className="card">
+    <section id={id} className="card scroll-mt-20">
       <h2 className="h2 mb-3">{title}</h2>
       {children}
     </section>
@@ -47,7 +47,10 @@ export default async function Setup({ searchParams }: { searchParams: Promise<{ 
 
   return (
     <>
-      <BackLink href="/admin/settings" label={t("nav.settings")} />
+      <div className="flex gap-4">
+        <BackLink href="/admin" label={t("home.back")} />
+        <BackLink href="/admin/settings" label={t("nav.settings")} />
+      </div>
       <PageHeader title={t("nav.setup")} sub={t("setup.sub")} />
       {sp.created && <p role="status" className="mb-4 rounded-xl bg-done-bg px-4 py-3 text-done-ink">{t("setup.userCreated")}</p>}
       {sp.error && <p role="alert" className="mb-4 rounded-xl bg-urgent-bg px-4 py-3 text-urgent-ink">{t(sp.error === "phone" ? "setup.phoneTaken" : sp.error === "employeeNo" ? "setup.employeeNoTaken" : "setup.userError")}</p>}
@@ -99,7 +102,7 @@ export default async function Setup({ searchParams }: { searchParams: Promise<{ 
           </AddForm>
         </Section>
 
-        <Section title={t("setup.units")}>
+        <Section id="units" title={t("setup.units")}>
           <div className="max-h-72 overflow-y-auto">
             <table className="table">
               <thead><tr><th>{t("pay.unit")}</th><th>{t("line.RENT")}</th><th>{t("line.SERVICE_CHARGE")}</th><th>{t("line.AMEEN_FEE")}</th></tr></thead>

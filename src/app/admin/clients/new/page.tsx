@@ -21,7 +21,7 @@ export default async function NewClient({ searchParams }: { searchParams: Promis
   const nextYear = new Date(Date.now() + 365 * 86400_000).toISOString().slice(0, 10);
   return (
     <div className="mx-auto max-w-2xl">
-      <BackLink href="/admin" label={t("common.back")} />
+      <BackLink href="/admin/clients" label={t("common.back")} />
       <PageHeader title={t("admin.addClient")} sub={t("newClient.sub")} />
       <form action={createClientWithOwnerAction} className="card grid gap-4 p-6 sm:grid-cols-2">
         <div className="sm:col-span-2">

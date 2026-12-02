@@ -14,7 +14,7 @@ export default async function NewWorker({ searchParams }: { searchParams: Promis
   const { subs } = await adminOptions();
   return (
     <div className="mx-auto max-w-2xl">
-      <BackLink href="/admin" label={t("common.back")} />
+      <BackLink href="/admin/workers" label={t("common.back")} />
       <PageHeader title={t("admin.addWorker")} sub={t("newWorker.sub")} />
       <form action={createWorkerAction} className="card grid gap-4 p-6 sm:grid-cols-2">
         <div>

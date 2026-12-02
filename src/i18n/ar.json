@@ -650,5 +650,8 @@
   "clients.contact": "المسؤول",
   "clients.noContact": "لا يوجد مسؤول بعد",
   "clients.noSites": "لا توجد مبانٍ بعد. أضفها من الإعدادات.",
-  "clients.none": "لا يوجد عملاء بعد."
+  "clients.none": "لا يوجد عملاء بعد.",
+  "home.autoSub": "اضغط للتعيين",
+  "home.back": "الرئيسية",
+  "jobs.open": "المفتوحة"
 }

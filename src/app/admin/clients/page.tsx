@@ -2,10 +2,11 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { getI18n } from "@/i18n";
 import { siteArea } from "@/lib/areas";
-import { Empty, PageHeader } from "@/components/PortalShell";
+import { BackLink, Empty, PageHeader } from "@/components/PortalShell";
 
-export default async function Clients() {
+export default async function Clients({ searchParams }: { searchParams: Promise<{ added?: string }> }) {
   const { t, fmtDate } = await getI18n();
+  const { added } = await searchParams;
   const clients = await db.client.findMany({
     include: {
       users: { where: { role: "CLIENT" }, orderBy: { name: "asc" } },
@@ -21,6 +22,8 @@ export default async function Clients() {
   });
   return (
     <>
+      <BackLink href="/admin" label={t("home.back")} />
+      {added && <p role="status" className="mb-4 rounded-xl bg-done-bg px-4 py-3 text-done-ink">{t("admin.clientAdded")}</p>}
       <PageHeader title={t("nav.clients")} sub={t("clients.sub")} action={<Link href="/admin/clients/new" className="btn-primary btn">{t("admin.addClient")}</Link>} />
       {clients.length === 0 ? (
         <Empty text={t("clients.none")} />

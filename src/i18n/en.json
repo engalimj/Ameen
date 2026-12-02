@@ -650,5 +650,8 @@
   "clients.contact": "Contact",
   "clients.noContact": "No contact yet",
   "clients.noSites": "No buildings yet. Add them in Settings.",
-  "clients.none": "No clients yet."
+  "clients.none": "No clients yet.",
+  "home.autoSub": "Tap to assign",
+  "home.back": "Home",
+  "jobs.open": "Open"
 }
