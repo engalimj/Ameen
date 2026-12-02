@@ -52,6 +52,8 @@ and finishes. The owner approves, or sends it back with a reason, which reopens
 it. A failed item on an inspection creates a repair job automatically. Requests
 not started within 4 hours show as overdue to admin and owner.
 
+**Approval.** The owner approves finished work or sends it back. The Ameen team can do either on the owner's behalf from the job page. A job not answered within 48 hours is approved automatically (daily job, and whenever the admin or owner home opens). The owner is told in both cases.
+
 **Payments.** Each unit has a monthly rent, service charge and Ameen fee. One
 bill per unit per month keeps owner money (rent, service charge) and Ameen money
 (fee, paid repairs) on separate lines, while the tenant gets one link for the

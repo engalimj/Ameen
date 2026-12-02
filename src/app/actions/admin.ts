@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireRole } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { assignJob, autoAssignJob, createJob, generateScheduledJobs, workerCoversJob } from "@/lib/jobs";
+import { approveJob, assignJob, autoAssignJob, rejectJob, createJob, generateScheduledJobs, workerCoversJob } from "@/lib/jobs";
 import { addBillLine, generateBills, markBillPaid } from "@/lib/payments";
 import { runReminders, sendBillReminder } from "@/lib/reminders";
 import { notifyInApp, sendWhatsApp } from "@/lib/messaging";
@@ -356,4 +356,22 @@ export async function bulkRemindAction(formData: FormData) {
   let sent = 0;
   for (const id of ids) sent += await sendBillReminder(id, "MANUAL", true);
   redirect(`/admin/payments?month=${period}&reminded=${sent}`);
+}
+
+// ---- Approval on the owner's behalf, so finished work never waits forever ----
+
+export async function adminApproveAction(formData: FormData) {
+  const admin = await requireRole("ADMIN");
+  const jobId = str(formData, "jobId");
+  await approveJob(jobId, admin.id, "ADMIN");
+  redirect(`/admin/jobs/${jobId}?approved=1`);
+}
+
+export async function adminRejectAction(formData: FormData) {
+  const admin = await requireRole("ADMIN");
+  const jobId = str(formData, "jobId");
+  const reason = str(formData, "reason").slice(0, 500);
+  if (!reason) redirect(`/admin/jobs/${jobId}?error=reason`);
+  await rejectJob(jobId, admin.id, reason);
+  redirect(`/admin/jobs/${jobId}?sentBack=1`);
 }

@@ -1,14 +1,16 @@
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { getI18n } from "@/i18n";
-import { assignAction, autoAssignAction } from "@/app/actions/admin";
+import { adminApproveAction, adminRejectAction, assignAction, autoAssignAction } from "@/app/actions/admin";
+import { APPROVAL_HOURS } from "@/lib/constants";
+import { Icon } from "@/components/Icon";
 import { coversSite, siteArea } from "@/lib/areas";
 import { JobSummary, JobTimeline, jobInclude } from "@/components/Jobs";
 import { BackLink } from "@/components/PortalShell";
 import { SubmitButton } from "@/components/SubmitButton";
 import { adminOptions, riyadhInputValue, workerLabel } from "@/lib/options";
 
-export default async function AdminJob({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ assigned?: string; error?: string }> }) {
+export default async function AdminJob({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ assigned?: string; error?: string; approved?: string; sentBack?: string }> }) {
   const { id } = await params;
   const sp = await searchParams;
   const { t, fmtDateTime, locale } = await getI18n();
@@ -24,6 +26,29 @@ export default async function AdminJob({ params, searchParams }: { params: Promi
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
       <BackLink href="/admin/jobs" label={t("common.back")} />
       {sp.assigned && <p role="status" className="rounded-xl bg-done-bg px-4 py-3 text-done-ink">{t("admin.assigned")}</p>}
+      {sp.approved && <p role="status" className="rounded-xl bg-done-bg px-4 py-3 text-done-ink">{t("admin.approved")}</p>}
+      {sp.sentBack && <p role="status" className="rounded-xl bg-done-bg px-4 py-3 text-done-ink">{t("admin.sentBack")}</p>}
+      {job.status === "NEEDS_APPROVAL" && (
+        <section className="card flex flex-col gap-3">
+          <h2 className="h2">{t("admin.reviewTitle")}</h2>
+          <p className="text-sm text-muted">
+            {t("admin.reviewSub", { date: fmtDateTime(new Date((job.finishedAt ?? new Date()).getTime() + APPROVAL_HOURS * 3600_000)) })}
+          </p>
+          <form action={adminApproveAction}>
+            <input type="hidden" name="jobId" value={job.id} />
+            <SubmitButton className="btn-primary btn w-full"><Icon name="check" /> {t("admin.approveForOwner")}</SubmitButton>
+          </form>
+          <details open={sp.error === "reason"}>
+            <summary className="cursor-pointer text-sm font-medium text-urgent-ink">{t("client.reject")}</summary>
+            <form action={adminRejectAction} className="mt-2 flex flex-col gap-2">
+              <input type="hidden" name="jobId" value={job.id} />
+              <textarea name="reason" rows={2} required className="input" placeholder={t("client.rejectPh")} />
+              {sp.error === "reason" && <p role="alert" className="text-sm text-urgent-ink">{t("client.rejectPh")}</p>}
+              <SubmitButton className="btn-danger btn">{t("client.sendBack")}</SubmitButton>
+            </form>
+          </details>
+        </section>
+      )}
       {canAssign && (
         <form action={assignAction} className="card flex flex-col gap-3">
           <input type="hidden" name="jobId" value={job.id} />

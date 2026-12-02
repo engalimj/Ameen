@@ -3,7 +3,7 @@ import { db } from "./db";
 import { notifyInApp } from "./messaging";
 import { coversSite } from "./areas";
 import { nextFullHour, pickWorker } from "./workload";
-import type { JobType, Priority } from "./constants";
+import { APPROVAL_HOURS, type JobType, type Priority } from "./constants";
 
 async function nextJobNumber() {
   const c = await db.counter.upsert({
@@ -184,15 +184,37 @@ export async function finishJob(jobId: string, workerId: string, note: string | 
       });
     }
   }
-  await notifyClient(job.siteId, "JOB_NEEDS_APPROVAL", [`مهمة #${job.number} تحتاج موافقتك`, job.title], [`Job #${job.number} needs your approval`, job.title], `/client/jobs/${job.id}`);
+  await notifyClient(
+    job.siteId,
+    "JOB_NEEDS_APPROVAL",
+    [`مهمة #${job.number} تحتاج موافقتك`, `${job.title}. تُعتمد تلقائيًا إذا لم ترد خلال ${APPROVAL_HOURS} ساعة.`],
+    [`Job #${job.number} needs your approval`, `${job.title}. It is approved automatically if you don't respond within ${APPROVAL_HOURS} hours.`],
+    `/client/jobs/${job.id}`,
+  );
   return job;
 }
 
-export async function approveJob(jobId: string, actorId: string) {
+/**
+ * Close a finished job. The owner normally approves; `by` records when the Ameen
+ * team approved for them ("ADMIN") or the waiting time ran out ("AUTO"), and the
+ * owner is told either way.
+ */
+export async function approveJob(jobId: string, actorId: string | null, by?: "ADMIN" | "AUTO") {
   const job = await db.job.update({
     where: { id: jobId, status: "NEEDS_APPROVAL" },
-    data: { status: "COMPLETED", approvedAt: new Date(), events: { create: { action: "APPROVED", actorId } } },
+    data: { status: "COMPLETED", approvedAt: new Date(), events: { create: { action: "APPROVED", actorId, note: by } } },
   });
+  if (by === "ADMIN") {
+    await notifyClient(job.siteId, "JOB_APPROVED", [`اعتمد فريق أمين المهمة #${job.number}`, job.title], [`Ameen team approved job #${job.number}`, job.title], `/client/jobs/${job.id}`);
+  } else if (by === "AUTO") {
+    await notifyClient(
+      job.siteId,
+      "JOB_APPROVED",
+      [`اعتُمدت المهمة #${job.number} تلقائيًا`, `${job.title}. مرّت ${APPROVAL_HOURS} ساعة دون رد.`],
+      [`Job #${job.number} approved automatically`, `${job.title}. ${APPROVAL_HOURS} hours passed without a response.`],
+      `/client/jobs/${job.id}`,
+    );
+  }
   await notifyUser(job.requesterId, "JOB_DONE", [`اكتمل طلبك #${job.number}`, "قيّم الخدمة من صفحة الطلب"], [`Request #${job.number} completed`, "Rate the service from the request page"], `/tenant/requests/${job.id}`);
   return job;
 }
@@ -210,6 +232,14 @@ export async function rejectJob(jobId: string, actorId: string, reason: string) 
   await notifyUser(job.assigneeId, "JOB_REOPENED", [`أُعيد فتح المهمة #${job.number}`, reason], [`Job #${job.number} reopened`, reason], `/worker/jobs/${job.id}`);
   await notifyAdmins("JOB_REOPENED", [`أُعيد فتح المهمة #${job.number}`, reason], [`Job #${job.number} reopened`, reason], `/admin/jobs/${job.id}`);
   return job;
+}
+
+/** Approve every finished job that has waited longer than APPROVAL_HOURS. Run from the daily job. */
+export async function autoApproveStale(now = new Date()) {
+  const cutoff = new Date(now.getTime() - APPROVAL_HOURS * 3600_000);
+  const stale = await db.job.findMany({ where: { status: "NEEDS_APPROVAL", finishedAt: { lte: cutoff } }, select: { id: true } });
+  for (const j of stale) await approveJob(j.id, null, "AUTO");
+  return stale.length;
 }
 
 // Riyadh is UTC+3 all year (no daylight saving), so we work in that offset

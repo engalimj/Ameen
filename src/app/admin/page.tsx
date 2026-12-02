@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
+import { autoApproveStale } from "@/lib/jobs";
 import { getI18n } from "@/i18n";
 import { isOverdue } from "@/lib/constants";
 import { adminOptions } from "@/lib/options";
@@ -32,6 +33,8 @@ function Tile({ href, icon, label, value, sub, tone = "plain" }: { href: string;
 
 export default async function AdminHome() {
   const { t, locale } = await getI18n();
+  // The daily job also does this; running it here keeps the deadline exact between runs.
+  await autoApproveStale();
   const { workers } = await adminOptions();
   const open = await db.job.findMany({
     where: { status: { not: "COMPLETED" } },
@@ -71,7 +74,7 @@ export default async function AdminHome() {
         <Tile href="/admin/jobs?status=OPEN" icon="jobs" label={t("home.openJobs")} value={open.length} />
         <Tile href="/admin/jobs/assign" icon="person" label={t("admin.unassigned")} value={unassigned.length} sub={t("home.autoSub")} tone={unassigned.length ? "warn" : "good"} />
         <Tile href="/admin/jobs/overdue" icon="clock" label={t("client.overdue")} value={overdue.length} tone={overdue.length ? "warn" : "good"} />
-        <Tile href="/admin/jobs?status=NEEDS_APPROVAL" icon="check" label={t("client.needsApproval")} value={approval.length} />
+        <Tile href="/admin/jobs?status=NEEDS_APPROVAL" icon="check" label={t("admin.waitingOwner")} value={approval.length} />
         <Tile href="/admin/jobs?status=COMPLETED" icon="star" label={t("home.doneMonth")} value={doneMonth} tone="good" />
         <Tile href="/admin/payments" icon="wallet" label={t("home.collected")} value={formatSAR(collected, locale)} sub={t("home.collectedSub", { amount: formatSAR(outstanding, locale) })} tone="good" />
         <Tile href="/admin/payments" icon="alert" label={t("admin.lateBills")} value={lateBills} tone={lateBills ? "warn" : "good"} />

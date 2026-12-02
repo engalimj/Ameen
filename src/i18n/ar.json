@@ -653,5 +653,14 @@
   "clients.none": "لا يوجد عملاء بعد.",
   "home.autoSub": "اضغط للتعيين",
   "home.back": "الرئيسية",
-  "jobs.open": "المفتوحة"
+  "jobs.open": "المفتوحة",
+  "event.approvedByAdmin": "من فريق أمين نيابة عن المالك",
+  "event.approvedAuto": "تلقائيًا: لم يرد المالك خلال 48 ساعة",
+  "admin.waitingOwner": "بانتظار موافقة المالك",
+  "admin.reviewTitle": "المراجعة نيابة عن المالك",
+  "admin.reviewSub": "المالك لم يعتمدها بعد. إذا لم يرد تُعتمد تلقائيًا في {date}. تستطيع اعتمادها أو إرجاعها الآن، ويصل المالك إشعار بذلك.",
+  "admin.approveForOwner": "اعتماد",
+  "admin.approved": "تم الاعتماد، ووصل المالك إشعار.",
+  "admin.sentBack": "أُعيدت المهمة للفني.",
+  "client.autoApproveHint": "إذا لم ترد، تُعتمد تلقائيًا في {date}."
 }
