@@ -2,8 +2,7 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { getI18n } from "@/i18n";
 import {
-  deleteClientAction,
-  deleteClientSiteAction,
+  archiveClientAction,
   removeClientContactAction,
   restoreClientAction,
   saveClientContactAction,
@@ -16,7 +15,7 @@ import { BackLink, PageHeader } from "@/components/PortalShell";
 import { SubmitButton } from "@/components/SubmitButton";
 import { AreaSelect } from "@/components/AreaPicker";
 
-const ERRORS: Record<string, string> = { phone: "setup.phoneTaken", siteInUse: "clients.siteInUse" };
+const ERRORS: Record<string, string> = { phone: "setup.phoneTaken" };
 
 function Field({ name, label, id, ...rest }: { name: string; label: string } & React.InputHTMLAttributes<HTMLInputElement>) {
   id = id ?? `client-${name}`;
@@ -81,7 +80,7 @@ export default async function EditClient({ params, searchParams }: { params: Pro
             <li key={u.id} className="rounded-xl bg-ivory p-3">
               <details>
                 <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2">
-                  <span className="min-w-0 break-words font-medium" dir="auto">{u.name}{!u.active && <span className="ms-2 text-xs text-urgent-ink">({t("clients.archivedBadge")})</span>}</span>
+                  <span className="min-w-0 break-words font-medium" dir="auto">{u.name}{!u.active && <span className="ms-2 text-xs text-urgent-ink">({t("clients.contactOff")})</span>}</span>
                   <span className="text-sm text-muted" dir="ltr">{u.phone.replace("+966", "0")}</span>
                   <span className="text-sm font-medium text-sage-deep">{t("common.edit")}</span>
                 </summary>
@@ -132,7 +131,6 @@ export default async function EditClient({ params, searchParams }: { params: Pro
         <ul className="flex flex-col gap-2">
           {client.sites.map((s) => {
             const area = siteArea(s);
-            const inUse = s._count.jobs > 0;
             return (
               <li key={s.id} className="rounded-xl bg-ivory p-3">
                 <details>
@@ -152,15 +150,6 @@ export default async function EditClient({ params, searchParams }: { params: Pro
                     <Field name="city" id={`sc-${s.id}`} label={t("newClient.city")} defaultValue={s.city} />
                     <SubmitButton className="btn-primary btn self-end">{t("common.save")}</SubmitButton>
                   </form>
-                  {inUse ? (
-                    <p className="mt-2 text-xs text-muted">{t("clients.siteInUse")}</p>
-                  ) : (
-                    <form action={deleteClientSiteAction} className="mt-2">
-                      <input type="hidden" name="clientId" value={client.id} />
-                      <input type="hidden" name="siteId" value={s.id} />
-                      <SubmitButton className="btn-quiet btn min-h-9 px-2 text-sm text-urgent-ink">{t("clients.deleteSite")}</SubmitButton>
-                    </form>
-                  )}
                 </details>
               </li>
             );
@@ -184,12 +173,12 @@ export default async function EditClient({ params, searchParams }: { params: Pro
       {!client.archivedAt && (
         <section className="card border-2 border-urgent-bg">
           <details>
-            <summary className="cursor-pointer font-semibold text-urgent-ink">{t("clients.danger")}</summary>
-            <p className="mt-2 text-sm text-muted">{t("clients.deleteHint")}</p>
-            <form action={deleteClientAction} className="mt-3">
+            <summary className="cursor-pointer font-semibold text-urgent-ink">{t("clients.archive")}</summary>
+            <p className="mt-2 text-sm text-muted">{t("clients.archiveHint")}</p>
+            <form action={archiveClientAction} className="mt-3">
               <input type="hidden" name="id" value={client.id} />
               <SubmitButton className="btn-danger btn w-full sm:w-auto">
-                <span className="min-w-0 break-words" dir="auto">{t("clients.deleteConfirm", { name: client.name })}</span>
+                <span className="min-w-0 break-words" dir="auto">{t("clients.archiveConfirm", { name: client.name })}</span>
               </SubmitButton>
             </form>
           </details>

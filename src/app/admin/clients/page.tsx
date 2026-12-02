@@ -5,7 +5,7 @@ import { siteArea } from "@/lib/areas";
 import { BackLink, Empty, PageHeader } from "@/components/PortalShell";
 import { Icon } from "@/components/Icon";
 
-type Search = { added?: string; deleted?: string; archived?: string; show?: string };
+type Search = { added?: string; archived?: string; show?: string };
 
 export default async function Clients({ searchParams }: { searchParams: Promise<Search> }) {
   const { t, fmtDate } = await getI18n();
@@ -28,7 +28,7 @@ export default async function Clients({ searchParams }: { searchParams: Promise<
     }),
     db.client.count({ where: { archivedAt: { not: null } } }),
   ]);
-  const flash = sp.added ? "admin.clientAdded" : sp.deleted ? "clients.deleted" : sp.archived ? "clients.archivedMsg" : null;
+  const flash = sp.added ? "admin.clientAdded" : sp.archived ? "clients.archivedMsg" : null;
 
   return (
     <>

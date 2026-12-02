@@ -403,18 +403,18 @@ export async function saveClientContactAction(formData: FormData) {
   const taken = await db.user.findUnique({ where: { phone } });
   if (taken && taken.id !== userId) redirect(back(clientId, "error=phone"));
   const data = { name, phone, email: opt(formData, "email"), locale: str(formData, "locale") || "ar" };
-  if (userId) await db.user.update({ where: { id: userId, clientId, role: "CLIENT" }, data });
+  if (userId) await db.user.update({ where: { id: userId, clientId, role: "CLIENT" }, data: { ...data, active: true } });
   else await db.user.create({ data: { ...data, role: "CLIENT", clientId } });
   revalidatePath(`/admin/clients/${clientId}`);
   redirect(back(clientId, "saved=1"));
 }
 
-/** Take a contact off the client. They can no longer sign in; their history stays. */
+/** Stop a contact from signing in. They stay on record under the client and can be re-enabled. */
 export async function removeClientContactAction(formData: FormData) {
   await requireRole("ADMIN");
   const clientId = str(formData, "clientId");
   const userId = str(formData, "userId");
-  await db.user.update({ where: { id: userId, clientId, role: "CLIENT" }, data: { active: false, clientId: null, sessions: { deleteMany: {} } } });
+  await db.user.update({ where: { id: userId, clientId, role: "CLIENT" }, data: { active: false, sessions: { deleteMany: {} } } });
   redirect(back(clientId, "saved=1"));
 }
 
@@ -432,52 +432,21 @@ export async function saveClientSiteAction(formData: FormData) {
   redirect(back(clientId, "saved=1"));
 }
 
-/** A building can be removed only while nothing hangs on it (no jobs, no bills, no tenants). */
-export async function deleteClientSiteAction(formData: FormData) {
-  await requireRole("ADMIN");
-  const clientId = str(formData, "clientId");
-  const siteId = str(formData, "siteId");
-  const [jobs, bills, tenants] = await Promise.all([
-    db.job.count({ where: { siteId } }),
-    db.bill.count({ where: { unit: { siteId } } }),
-    db.user.count({ where: { unit: { siteId } } }),
-  ]);
-  if (jobs || bills || tenants) redirect(back(clientId, "error=siteInUse"));
-  await db.$transaction([db.schedule.deleteMany({ where: { siteId } }), db.unit.deleteMany({ where: { siteId } }), db.site.delete({ where: { id: siteId, clientId } })]);
-  redirect(back(clientId, "saved=1"));
-}
-
 /**
- * Delete a client. With no jobs or bills yet, everything about it is removed.
- * With history, it is archived instead so job and payment records stay intact:
- * hidden from lists, its people can no longer sign in, schedules stop and unpaid
- * bills are cancelled.
+ * Archive a client that is no longer active. Nothing is deleted (Ali: no client
+ * information is ever removed): it is hidden from lists, its people can no longer
+ * sign in, schedules stop and unpaid bills are cancelled. It can be restored.
  */
-export async function deleteClientAction(formData: FormData) {
+export async function archiveClientAction(formData: FormData) {
   await requireRole("ADMIN");
   const id = str(formData, "id");
   const siteIds = (await db.site.findMany({ where: { clientId: id }, select: { id: true } })).map((s) => s.id);
-  const [jobs, bills] = await Promise.all([
-    db.job.count({ where: { siteId: { in: siteIds } } }),
-    db.bill.count({ where: { unit: { siteId: { in: siteIds } } } }),
-  ]);
-  const people = { OR: [{ clientId: id }, { unit: { siteId: { in: siteIds } } }] };
-  if (!jobs && !bills) {
-    await db.$transaction([
-      db.user.updateMany({ where: people, data: { active: false, clientId: null, unitId: null } }),
-      db.schedule.deleteMany({ where: { siteId: { in: siteIds } } }),
-      db.unit.deleteMany({ where: { siteId: { in: siteIds } } }),
-      db.site.deleteMany({ where: { clientId: id } }),
-      db.client.delete({ where: { id } }),
-    ]);
-    revalidatePath("/admin/clients");
-    redirect("/admin/clients?deleted=1");
-  }
-  const users = await db.user.findMany({ where: people, select: { id: true } });
+  const users = await db.user.findMany({ where: { OR: [{ clientId: id }, { unit: { siteId: { in: siteIds } } }] }, select: { id: true } });
+  const userIds = users.map((u) => u.id);
   await db.$transaction([
     db.client.update({ where: { id }, data: { archivedAt: new Date() } }),
-    db.user.updateMany({ where: { id: { in: users.map((u) => u.id) } }, data: { active: false } }),
-    db.session.deleteMany({ where: { userId: { in: users.map((u) => u.id) } } }),
+    db.user.updateMany({ where: { id: { in: userIds } }, data: { active: false } }),
+    db.session.deleteMany({ where: { userId: { in: userIds } } }),
     db.schedule.updateMany({ where: { siteId: { in: siteIds } }, data: { active: false } }),
     db.bill.updateMany({ where: { status: "DUE", unit: { siteId: { in: siteIds } } }, data: { status: "CANCELLED" } }),
   ]);
