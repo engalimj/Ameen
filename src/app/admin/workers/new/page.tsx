@@ -4,7 +4,7 @@ import { LOCALES } from "@/i18n/config";
 import { adminOptions } from "@/lib/options";
 import { BackLink, PageHeader } from "@/components/PortalShell";
 import { SubmitButton } from "@/components/SubmitButton";
-import { AreaCheckboxes } from "@/components/AreaPicker";
+import { AreaCheckboxes, SkillCheckboxes } from "@/components/AreaPicker";
 
 const ERRORS = { phone: "setup.phoneTaken", employeeNo: "setup.employeeNoTaken", areas: "newWorker.areasError" } as const;
 
@@ -29,6 +29,11 @@ export default async function NewWorker({ searchParams }: { searchParams: Promis
           <legend className="label">{t("workers.areas")}</legend>
           <p className="mb-2 text-sm text-muted">{t("newWorker.areasHint")}</p>
           <AreaCheckboxes t={t} />
+        </fieldset>
+        <fieldset className="sm:col-span-2">
+          <legend className="label">{t("workers.skills")} ({t("common.optional")})</legend>
+          <p className="mb-2 text-sm text-muted">{t("newWorker.skillsHint")}</p>
+          <SkillCheckboxes t={t} />
         </fieldset>
         <div>
           <label className="label" htmlFor="w-emp">{t("setup.employeeNo")} ({t("common.optional")})</label>

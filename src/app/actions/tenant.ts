@@ -5,14 +5,49 @@ import { z } from "zod";
 import { requireRole } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { createJob } from "@/lib/jobs";
-import { saveFiles } from "@/lib/storage";
+import { saveFile, saveFiles } from "@/lib/storage";
+import { CATEGORIES, jobTypeFor } from "@/lib/categories";
+import { FILE_NAME, baseType } from "@/lib/media";
+import { analyzeReport, type Analysis } from "@/lib/ai";
+import { getI18n } from "@/i18n";
 
 const RequestSchema = z.object({
-  category: z.enum(["PLUMBING", "ELECTRICAL", "AC", "CLEANING", "OTHER"]),
+  category: z.enum(CATEGORIES),
   title: z.string().trim().min(3).max(120),
   description: z.string().trim().max(1000).optional(),
   priority: z.enum(["NORMAL", "URGENT"]),
+  reportedBy: z.enum(["VOICE", "VIDEO"]).optional(),
 });
+
+/** A file saved by analyzeRecording, posted back with the request. Only our own upload URLs pass. */
+function savedUrl(v: FormDataEntryValue | null) {
+  const s = typeof v === "string" ? v : "";
+  const m = /^\/api\/files\/(.+)$/.exec(s);
+  return m && FILE_NAME.test(m[1]) ? s : null;
+}
+
+export type RecordingResult = { ok: true; mediaUrl: string; kind: "VOICE" | "VIDEO"; analysis: Analysis } | { ok: false };
+
+/**
+ * Step one of a recorded report: keep the voice note or video, turn speech into
+ * text and work out the category. Nothing is created yet; the tenant sees the
+ * result and sends it with createRequest.
+ */
+export async function analyzeRecording(formData: FormData): Promise<RecordingResult> {
+  const user = await requireRole("TENANT");
+  if (!user.unitId) return { ok: false };
+  const media = formData.get("media");
+  if (!(media instanceof File) || !media.size) return { ok: false };
+  const type = baseType(media.type);
+  const kind = type.startsWith("video/") ? "VIDEO" : type.startsWith("audio/") ? "VOICE" : null;
+  if (!kind) return { ok: false };
+  const mediaUrl = await saveFile(media, { allowVideo: true, allowAudio: true });
+  if (!mediaUrl) return { ok: false };
+  const frame = formData.get("frame");
+  const { locale } = await getI18n();
+  const analysis = await analyzeReport(media, frame instanceof File ? frame : null, locale);
+  return { ok: true, mediaUrl, kind, analysis };
+}
 
 export async function createRequest(formData: FormData) {
   const user = await requireRole("TENANT");
@@ -23,11 +58,15 @@ export async function createRequest(formData: FormData) {
     title: formData.get("title"),
     description: formData.get("description") || undefined,
     priority: formData.get("priority") ?? "NORMAL",
+    reportedBy: formData.get("reportedBy") || undefined,
   });
-  if (!parsed.success) redirect("/tenant/new?error=1");
-  const photoUrls = await saveFiles(formData.getAll("photos"), { allowVideo: true, max: 6 });
+  if (!parsed.success) redirect(formData.get("reportedBy") ? "/tenant?error=1" : "/tenant/new?error=1");
+  const recorded = savedUrl(formData.get("savedMedia"));
+  const photoUrls = [...(recorded ? [recorded] : []), ...(await saveFiles(formData.getAll("photos"), { allowVideo: true, max: 6 }))];
   const job = await createJob({
-    type: parsed.data.category === "CLEANING" ? "CLEANING" : "REPAIR",
+    type: jobTypeFor(parsed.data.category),
+    category: parsed.data.category,
+    reportedBy: recorded ? parsed.data.reportedBy : null,
     title: parsed.data.title,
     description: parsed.data.description,
     priority: parsed.data.priority,

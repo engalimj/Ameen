@@ -2,9 +2,10 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { getI18n } from "@/i18n";
 import { isOverdue } from "@/lib/constants";
-import { updateEmployeeNoAction, updateWorkerAreasAction } from "@/app/actions/admin";
+import { updateEmployeeNoAction, updateWorkerAreasAction, updateWorkerSkillsAction } from "@/app/actions/admin";
+import { workerSkills } from "@/lib/categories";
 import { workerAreas } from "@/lib/areas";
-import { AreaCheckboxes } from "@/components/AreaPicker";
+import { AreaCheckboxes, SkillCheckboxes } from "@/components/AreaPicker";
 import { SubmitButton } from "@/components/SubmitButton";
 import { BackLink, Empty, PageHeader } from "@/components/PortalShell";
 import { Chip } from "@/components/StatusChip";
@@ -46,7 +47,7 @@ export default async function Workers({ searchParams }: { searchParams: Promise<
           <table className="table">
             <thead>
               <tr>
-                <th>{t("setup.employeeNo")}</th><th>{t("setup.name")}</th><th>{t("workers.company")}</th><th>{t("workers.areas")}</th>
+                <th>{t("setup.employeeNo")}</th><th>{t("setup.name")}</th><th>{t("workers.company")}</th><th>{t("workers.areas")}</th><th>{t("workers.skills")}</th>
                 <th>{t("workers.today")}</th><th>{t("workers.open")}</th><th>{t("client.needsApproval")}</th><th></th>
               </tr>
             </thead>
@@ -57,6 +58,7 @@ export default async function Workers({ searchParams }: { searchParams: Promise<
                 const waiting = w.assigned.length - open.length;
                 const late = w.assigned.filter((j) => isOverdue(j)).length;
                 const areas = workerAreas(w);
+                const skills = workerSkills(w);
                 return (
                   <tr key={w.id}>
                     <td>
@@ -82,6 +84,17 @@ export default async function Workers({ searchParams }: { searchParams: Promise<
                         <form action={updateWorkerAreasAction} className="mt-2 flex w-72 flex-col gap-2">
                           <input type="hidden" name="id" value={w.id} />
                           <AreaCheckboxes t={t} selected={areas} />
+                          <SubmitButton className="btn-secondary btn min-h-9 text-sm">{t("common.save")}</SubmitButton>
+                        </form>
+                      </details>
+                    </td>
+                    <td className="min-w-40">
+                      {skills.length ? <p>{skills.map((c) => t(`category.${c}`)).join("، ")}</p> : <p className="text-muted">{t("workers.noSkills")}</p>}
+                      <details>
+                        <summary className="cursor-pointer text-xs text-sage-deep">{t("workers.editSkills")}</summary>
+                        <form action={updateWorkerSkillsAction} className="mt-2 flex w-72 flex-col gap-2">
+                          <input type="hidden" name="id" value={w.id} />
+                          <SkillCheckboxes t={t} selected={skills} />
                           <SubmitButton className="btn-secondary btn min-h-9 text-sm">{t("common.save")}</SubmitButton>
                         </form>
                       </details>

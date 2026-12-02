@@ -7,9 +7,12 @@ import { billTotal } from "@/lib/payments";
 import { JobList } from "@/components/Jobs";
 import { PageHeader } from "@/components/PortalShell";
 import { Chip } from "@/components/StatusChip";
-import { Icon } from "@/components/Icon";
+import { VoiceReport } from "@/components/VoiceReport";
+import { CATEGORIES } from "@/lib/categories";
+import type { T } from "@/i18n";
 
-export default async function TenantHome() {
+export default async function TenantHome({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const { error } = await searchParams;
   const user = await requireRole("TENANT");
   const { t, fmtDate, locale } = await getI18n();
   const unit = user.unitId ? await db.unit.findUnique({ where: { id: user.unitId }, include: { site: true } }) : null;
@@ -26,15 +29,8 @@ export default async function TenantHome() {
       <PageHeader title={t("tenant.hello", { name: user.name.split(" ")[0] })} sub={unit ? `${unit.site.name} · ${unit.label}` : undefined} />
       <div className="grid gap-4 md:grid-cols-[1fr_320px]">
         <div className="flex flex-col gap-4">
-          <Link href="/tenant/new" className="card flex items-center gap-4 bg-sage-deep text-white hover:bg-sage-deeper">
-            <span className="flex size-12 items-center justify-center rounded-2xl bg-white/15">
-              <Icon name="plus" size={26} />
-            </span>
-            <span>
-              <span className="block text-lg font-semibold">{t("tenant.newRequest")}</span>
-              <span className="text-sm text-white/85">{t("tenant.newRequestSub")}</span>
-            </span>
-          </Link>
+          {error && <p role="alert" className="rounded-xl bg-urgent-bg px-3 py-2 text-sm text-urgent-ink">{t("request.error")}</p>}
+          {unit && <VoiceReport locale={locale} labels={voiceLabels(t)} />}
           <h2 className="h2 mt-2">{t("tenant.myRequests")}</h2>
           <JobList jobs={jobs} hrefFor={(j) => `/tenant/requests/${j.id}`} t={t} fmt={(d) => fmtDate(d)} empty={t("tenant.noRequests")} />
         </div>
@@ -56,4 +52,20 @@ export default async function TenantHome() {
       </div>
     </>
   );
+}
+
+function voiceLabels(t: T) {
+  const keys = [
+    "title", "sub", "record", "video", "orType", "recording", "stop", "cancel", "analyzing", "understood", "checkHint",
+    "noSpeech", "whatYouSaid", "voiceTitle", "videoTitle", "again", "micBlocked", "failed", "tooShort", "urgent",
+  ] as const;
+  return {
+    ...(Object.fromEntries(keys.map((k) => [k, t(`voice.${k}`)])) as Record<(typeof keys)[number], string>),
+    tooLong: t("request.videoTooLong"),
+    tooBig: t("request.fileTooBig"),
+    category: t("request.category"),
+    shortTitle: t("request.title"),
+    send: t("request.send"),
+    categories: Object.fromEntries(CATEGORIES.map((c) => [c, t(`category.${c}`)])) as Record<(typeof CATEGORIES)[number], string>,
+  };
 }

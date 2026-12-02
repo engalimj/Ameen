@@ -68,6 +68,7 @@ model User {
   locale          String         @default("ar")
   active          Boolean        @default(true)
   areas           String         @default("") // workers: comma separated service area codes they cover
+  skills          String         @default("") // workers: comma separated problem categories they handle (see CATEGORIES in src/lib/categories.ts); empty = not set yet
   clientId        String?
   client          Client?        @relation(fields: [clientId], references: [id])
   subcontractorId String?
@@ -133,6 +134,7 @@ model Job {
   id                  String             @id @default(cuid())
   number              Int                @unique
   type                String // CLEANING | INSPECTION | MAINTENANCE | REPAIR
+  category            String? // tenant requests: PLUMBING | ELECTRICAL | AC | CLEANING | OTHER; auto-assign prefers a worker with this skill
   title               String
   description         String?
   status              String             @default("NEW") // NEW | SCHEDULED | IN_PROGRESS | NEEDS_APPROVAL | COMPLETED
@@ -158,6 +160,7 @@ model Job {
   rejectedReason      String?
   workerNote          String?
   outcome             String? // what the worker did, comma separated codes (see WORK_OUTCOMES)
+  reportedBy          String? // VOICE | VIDEO when the tenant recorded the problem instead of typing it
   rating              Int?
   ratingNote          String?
   createdAt           DateTime           @default(now())
@@ -273,5 +276,13 @@ model Lead {
   services  String // comma separated
   locale    String
   status    String   @default("NEW") // NEW | CONTACTED | WON | LOST
+  createdAt DateTime @default(now())
+}
+
+// WhatsApp messages already handled, so a delivery Meta retries never makes a second request.
+model InboundMessage {
+  id        String   @id // WhatsApp message id (wamid...)
+  fromPhone String
+  jobId     String?
   createdAt DateTime @default(now())
 }
