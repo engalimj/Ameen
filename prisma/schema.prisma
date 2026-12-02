@@ -18,6 +18,7 @@ model Client {
   contractStart DateTime
   contractEnd   DateTime
   monthlyFee    Int      @default(0) // Ameen fee in halalas, placeholder until priced
+  archivedAt    DateTime? // set when a client with history is deleted: hidden, people signed out, schedules stopped
   createdAt     DateTime @default(now())
   sites         Site[]
   users         User[]
