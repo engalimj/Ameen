@@ -156,6 +156,22 @@ export async function autoAssignJob(jobId: string, actorId: string | null) {
   return true;
 }
 
+/**
+ * Give every open job that has no worker yet to the least busy worker who fits.
+ * Runs from the daily job and whenever a worker's areas or skills change, so
+ * jobs waiting from before reach the worker without anyone re-assigning them.
+ */
+export async function assignWaitingJobs(actorId: string | null) {
+  const jobs = await db.job.findMany({
+    where: { assigneeId: null, status: { in: ["NEW", "SCHEDULED"] } },
+    orderBy: [{ priority: "desc" }, { createdAt: "asc" }],
+    select: { id: true },
+  });
+  let assigned = 0;
+  for (const j of jobs) if (await autoAssignJob(j.id, actorId)) assigned++;
+  return { assigned, left: jobs.length - assigned };
+}
+
 export async function startJob(jobId: string, workerId: string) {
   const job = await db.job.update({
     where: { id: jobId, assigneeId: workerId },

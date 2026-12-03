@@ -1,4 +1,4 @@
-import { autoApproveStale, generateScheduledJobs } from "@/lib/jobs";
+import { assignWaitingJobs, autoApproveStale, generateScheduledJobs } from "@/lib/jobs";
 import { generateBills, periodOf } from "@/lib/payments";
 import { runReminders } from "@/lib/reminders";
 
@@ -11,10 +11,12 @@ export async function GET(req: Request) {
   }
   const now = new Date();
   const jobs = await generateScheduledJobs(now);
+  // Anything still without a worker (for example from before a worker's area was set) gets one now.
+  const { assigned } = await assignWaitingJobs(null);
   // Create next month's bills a week ahead so the "3 days before" reminder can go out.
   const nextMonth = periodOf(new Date(now.getFullYear(), now.getMonth() + 1, 1));
   const bills = (await generateBills(periodOf(now))) + (now.getDate() >= 20 ? await generateBills(nextMonth) : 0);
   const reminders = await runReminders(now);
   const autoApproved = await autoApproveStale(now);
-  return Response.json({ jobs, bills, reminders, autoApproved });
+  return Response.json({ jobs, assigned, bills, reminders, autoApproved });
 }
