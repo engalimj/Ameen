@@ -47,7 +47,11 @@ technician covers one or more areas. A new job goes automatically to the technic
 who covers the site's area and has the fewest jobs that day; a job is never given to
 a technician whose areas are set to somewhere else, automatically or by hand. A
 technician whose areas are not set yet (for example one added before areas existed)
-gets the jobs nobody in the area can take, so work still reaches them. Jobs nobody
+gets the jobs nobody in the area can take, so work still reaches them. A site with no area yet can
+go to any technician. When a job still can't be placed, the "Waiting to be
+assigned" page says why (no technician covers the area, or nobody there has the
+skill) and the technicians page shows how many open jobs no technician holds. Jobs
+held by a technician who was switched off are handed out again. Jobs nobody
 fits stay in "Waiting to be assigned" on the admin home, where admin picks a worker
 and a time. Waiting jobs are handed out again by the daily job and whenever a
 technician's areas or skills, or a site's area, change.

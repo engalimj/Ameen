@@ -731,5 +731,11 @@
   "today.logEmpty": "Nothing yet today",
   "today.system": "System",
   "home.today": "Today's work",
-  "home.todaySub": "{done} of {total} done · {late} late"
+  "home.todaySub": "{done} of {total} done · {late} late",
+  "why.NO_WORKERS": "No active technicians yet. Add one on the technicians page.",
+  "why.NO_AREA_COVER": "No technician covers {area}. Add {area} to a technician's areas.",
+  "why.NO_SKILL": "No technician in {area} handles {category}. Add the skill to a technician, or assign by hand.",
+  "workers.unassignedBanner": "{count} open jobs are not with any technician yet.",
+  "workers.unassignedLink": "See why and assign",
+  "worker.waitingApproval": "Finished, waiting for approval"
 }
