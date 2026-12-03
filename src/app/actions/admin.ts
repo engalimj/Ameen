@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireRole } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { approveJob, assignJob, autoAssignJob, rejectJob, createJob, generateScheduledJobs, workerCoversJob } from "@/lib/jobs";
+import { approveJob, assignJob, assignWaitingJobs, autoAssignJob, rejectJob, createJob, generateScheduledJobs, workerCoversJob } from "@/lib/jobs";
 import { addBillLine, generateBills, markBillPaid } from "@/lib/payments";
 import { runReminders, sendBillReminder } from "@/lib/reminders";
 import { notifyInApp, sendWhatsApp } from "@/lib/messaging";
@@ -47,11 +47,9 @@ export async function autoAssignAction(formData: FormData) {
 /** Auto-assign every open job that has no worker yet. */
 export async function autoAssignAllAction() {
   const admin = await requireRole("ADMIN");
-  const jobs = await db.job.findMany({ where: { assigneeId: null, status: { in: ["NEW", "SCHEDULED"] } }, orderBy: [{ priority: "desc" }, { createdAt: "asc" }], select: { id: true } });
-  let done = 0;
-  for (const j of jobs) if (await autoAssignJob(j.id, admin.id)) done++;
+  const { assigned, left } = await assignWaitingJobs(admin.id);
   revalidatePath("/admin/jobs/assign");
-  redirect(`/admin/jobs/assign?auto=${done}&left=${jobs.length - done}`);
+  redirect(`/admin/jobs/assign?auto=${assigned}&left=${left}`);
 }
 
 function withParam(url: string, param: string) {
@@ -231,6 +229,7 @@ export async function createUserAction(formData: FormData) {
       areas: role === "WORKER" ? areasValue(formData.getAll("areas")) : "",
     },
   });
+  if (role === "WORKER") await assignWaitingJobs(null);
   redirect("/admin/setup?created=1");
 }
 
@@ -305,6 +304,8 @@ export async function createWorkerAction(formData: FormData) {
   await db.user.create({
     data: { name, phone, role: "WORKER", areas, skills: skillsValue(formData.getAll("skills")), employeeNo, locale: str(formData, "locale") || "ar", subcontractorId: opt(formData, "subcontractorId") },
   });
+  // Jobs waiting for someone in this worker's area go to them now.
+  await assignWaitingJobs(null);
   revalidatePath("/admin/workers");
   redirect("/admin/workers?added=1");
 }
@@ -312,12 +313,14 @@ export async function createWorkerAction(formData: FormData) {
 export async function updateWorkerAreasAction(formData: FormData) {
   await requireRole("ADMIN");
   await db.user.update({ where: { id: str(formData, "id"), role: "WORKER" }, data: { areas: areasValue(formData.getAll("areas")) } });
+  await assignWaitingJobs(null);
   revalidatePath("/admin/workers");
 }
 
 export async function updateWorkerSkillsAction(formData: FormData) {
   await requireRole("ADMIN");
   await db.user.update({ where: { id: str(formData, "id"), role: "WORKER" }, data: { skills: skillsValue(formData.getAll("skills")) } });
+  await assignWaitingJobs(null);
   revalidatePath("/admin/workers");
 }
 
@@ -325,6 +328,7 @@ export async function updateSiteAreaAction(formData: FormData) {
   await requireRole("ADMIN");
   const area = str(formData, "area");
   await db.site.update({ where: { id: str(formData, "id") }, data: { area: isArea(area) ? area : null } });
+  await assignWaitingJobs(null);
   revalidatePath("/admin/setup");
 }
 

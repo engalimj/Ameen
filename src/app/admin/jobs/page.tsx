@@ -20,7 +20,13 @@ export default async function AdminJobs({ searchParams }: { searchParams: Promis
   return (
     <>
       <BackLink href="/admin" label={t("home.back")} />
-      <PageHeader title={workerUser ? `${t("nav.jobs")} · ${[workerUser.employeeNo, workerUser.name].filter(Boolean).join(" · ")}` : t("nav.jobs")} action={<Link href="/admin/jobs/new" className="btn-primary btn">{t("admin.newJob")}</Link>} />
+      <PageHeader title={workerUser ? `${t("nav.jobs")} · ${[workerUser.employeeNo, workerUser.name].filter(Boolean).join(" · ")}` : t("nav.jobs")} action={
+          <div className="flex gap-2">
+            <Link href="/admin/jobs/today" className="btn-quiet btn">{t("today.title")}</Link>
+            <Link href="/admin/jobs/new" className="btn-primary btn">{t("admin.newJob")}</Link>
+          </div>
+        }
+      />
       <StatusFilter base={workerUser ? `/admin/jobs?worker=${workerUser.id}` : "/admin/jobs"} current={valid} t={t} withOpen />
       <JobList jobs={jobs} hrefFor={(j) => `/admin/jobs/${j.id}`} t={t} fmt={(d) => fmtDateTime(d)} empty={t("common.noResults")} />
     </>

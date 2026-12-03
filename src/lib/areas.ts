@@ -23,11 +23,14 @@ export function isArea(v: unknown): v is Area {
   return AREAS.includes(v as Area);
 }
 
-/** Best guess of an area from a free-text city name, or null. */
+/**
+ * Best guess of an area from a free-text city name, or null. Also finds the
+ * city inside a longer address such as "Al Faisaliyah, Dammam" or "حي الشاطئ، الدمام".
+ */
 export function areaFromCity(city: string | null | undefined): Area | null {
-  const c = (city ?? "").trim().toLowerCase().replace(/\s+/g, " ");
-  if (!c) return null;
-  for (const a of AREAS) if (ALIASES[a].includes(c)) return a;
+  const words = ` ${(city ?? "").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).join(" ")} `;
+  if (!words.trim()) return null;
+  for (const a of AREAS) if (ALIASES[a].some((alias) => words.includes(` ${alias.replace(/-/g, " ")} `))) return a;
   return null;
 }
 
@@ -48,9 +51,12 @@ export function areasValue(values: unknown[]): string {
 
 /**
  * Whether a worker may take a job at a site. Sites with no known area can go to
- * anyone (manual assignment only, auto-assign skips them).
+ * anyone (manual assignment only, auto-assign skips them). A worker whose areas
+ * are not set yet can take any site; one whose areas are set never takes a site
+ * outside them.
  */
 export function coversSite(w: { areas: string }, site: { area: string | null; city: string }) {
   const area = siteArea(site);
-  return !area || workerAreas(w).includes(area);
+  const covers = workerAreas(w);
+  return !area || covers.length === 0 || covers.includes(area);
 }

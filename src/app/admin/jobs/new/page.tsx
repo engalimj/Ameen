@@ -54,7 +54,7 @@ export default async function NewJob({ searchParams }: { searchParams: Promise<{
             <option value="">{t("job.autoAssign")}</option>
             {workers.map((w) => (
               <option key={w.id} value={w.id}>
-                {workerLabel(w)} · {workerAreas(w).map((a) => t(`area.${a}`)).join("، ") || t("workers.noAreas")}
+                {workerLabel(w)} · {workerAreas(w).map((a) => t(`area.${a}`)).join("، ") || t("workers.areaNotSet")}
               </option>
             ))}
           </select>

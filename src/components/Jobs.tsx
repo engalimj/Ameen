@@ -8,8 +8,8 @@ import { Icon } from "./Icon";
 
 type ListJob = Job & { site: Site; unit: Unit | null; assignee?: User | null };
 
-export function JobRow({ job, href, t, when }: { job: ListJob; href: string; t: T; when: string }) {
-  const overdue = isOverdue(job);
+export function JobRow({ job, href, t, when, late }: { job: ListJob; href: string; t: T; when: string; late?: boolean }) {
+  const overdue = late ?? isOverdue(job);
   return (
     <li>
       <Link href={href} className="card flex flex-col gap-2 transition-shadow hover:shadow-[0_2px_12px_rgba(47,59,64,0.08)] sm:flex-row sm:items-center">
@@ -37,12 +37,27 @@ export function JobRow({ job, href, t, when }: { job: ListJob; href: string; t: 
   );
 }
 
-export function JobList({ jobs, hrefFor, t, fmt, empty }: { jobs: ListJob[]; hrefFor: (j: ListJob) => string; t: T; fmt: (d: Date) => string; empty: string }) {
+export function JobList({
+  jobs,
+  hrefFor,
+  t,
+  fmt,
+  empty,
+  isLate,
+}: {
+  jobs: ListJob[];
+  hrefFor: (j: ListJob) => string;
+  t: T;
+  fmt: (d: Date) => string;
+  empty: string;
+  /** Overrides the default "overdue" flag, for example on the daily board. */
+  isLate?: (j: ListJob) => boolean;
+}) {
   if (!jobs.length) return <p className="card text-center text-muted">{empty}</p>;
   return (
     <ul className="flex flex-col gap-2">
       {jobs.map((j) => (
-        <JobRow key={j.id} job={j} href={hrefFor(j)} t={t} when={fmt(j.scheduledFor ?? j.createdAt)} />
+        <JobRow key={j.id} job={j} href={hrefFor(j)} t={t} when={fmt(j.scheduledFor ?? j.createdAt)} late={isLate?.(j)} />
       ))}
     </ul>
   );
@@ -191,7 +206,7 @@ export function JobTimeline({ events, t, fmtDateTime }: { events: JobEvent[]; t:
   );
 }
 
-function eventNote(e: JobEvent, t: T) {
+export function eventNote(e: JobEvent, t: T) {
   if (e.action === "ASSIGNED" && e.note === "AUTO") return t("event.autoNote");
   if (e.action === "APPROVED" && e.note === "ADMIN") return t("event.approvedByAdmin");
   if (e.action === "APPROVED" && e.note === "AUTO") return t("event.approvedAuto");
