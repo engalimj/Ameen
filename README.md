@@ -50,7 +50,15 @@ technician whose areas are not set yet (for example one added before areas exist
 gets the jobs nobody in the area can take, so work still reaches them. Jobs nobody
 fits stay in "Waiting to be assigned" on the admin home, where admin picks a worker
 and a time. Waiting jobs are handed out again by the daily job and whenever a
-technician's areas or skills, or a site's area, change. The worker starts, completes the
+technician's areas or skills, or a site's area, change.
+
+**Today's work.** `/admin/jobs/today` (first tile on the admin home) is the
+supervisor's daily board: every job for the day with counts for done, in progress,
+not started, late and waiting for a technician; each technician's jobs; and a log
+of everything that happened today (created, assigned automatically or by whom,
+started, finished, approved). A job is late when a request has not started within
+4 hours or a scheduled job has not started 30 minutes after its time. Opening the
+admin home also hands out any job still waiting for a technician. The worker starts, completes the
 checklist, adds before and after photos (at least one after photo is required)
 and finishes. The owner approves, or sends it back with a reason, which reopens
 it. A failed item on an inspection creates a repair job automatically. Requests

@@ -47,3 +47,6 @@ export type WorkOutcome = (typeof WORK_OUTCOMES)[number];
 
 export const WORK_PROBLEMS = ["NO_ACCESS", "TENANT_ABSENT", "NEED_PART", "NEED_HELP", "MISSING_TOOLS", "UNSAFE"] as const;
 export type WorkProblem = (typeof WORK_PROBLEMS)[number];
+
+/** A scheduled job not started this many minutes after its time shows as late on the daily board. */
+export const LATE_START_MINUTES = 30;

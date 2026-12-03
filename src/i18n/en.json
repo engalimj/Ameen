@@ -714,5 +714,22 @@
   "workers.noSkills": "Not set: gets any kind of job",
   "workers.editSkills": "Change",
   "newWorker.skillsHint": "Requests of these kinds go to this technician first. Leave empty to let them take any kind.",
-  "job.category": "Type of problem"
+  "job.category": "Type of problem",
+  "today.title": "Today's work",
+  "today.sub": "Every job for today: who has it, what's late and what's done.",
+  "today.total": "Jobs today",
+  "today.done": "Done",
+  "today.inProgress": "In progress",
+  "today.notStarted": "Not started yet",
+  "today.late": "Late",
+  "today.waiting": "Waiting for a technician",
+  "today.assignNow": "Assign",
+  "today.byWorker": "By technician",
+  "today.workerCount": "{done} of {total} done",
+  "today.noJobs": "No jobs today",
+  "today.log": "Today's activity",
+  "today.logEmpty": "Nothing yet today",
+  "today.system": "System",
+  "home.today": "Today's work",
+  "home.todaySub": "{done} of {total} done · {late} late"
 }

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { autoApproveStale } from "@/lib/jobs";
+import { assignWaitingJobs, autoApproveStale } from "@/lib/jobs";
 import { getI18n } from "@/i18n";
 import { isOverdue } from "@/lib/constants";
 import { adminOptions } from "@/lib/options";
@@ -9,6 +9,7 @@ import { Icon, type IconName } from "@/components/Icon";
 import { workerAreas } from "@/lib/areas";
 import { formatSAR } from "@/lib/money";
 import { billTotal, periodOf } from "@/lib/payments";
+import { todayBoard } from "@/lib/today";
 
 function monthRange(now: Date) {
   // Riyadh is UTC+3 all year
@@ -35,6 +36,8 @@ export default async function AdminHome() {
   const { t, locale } = await getI18n();
   // The daily job also does this; running it here keeps the deadline exact between runs.
   await autoApproveStale();
+  // Same for jobs still waiting for a technician: hand them out before showing the numbers.
+  await assignWaitingJobs(null);
   const { workers } = await adminOptions();
   const open = await db.job.findMany({
     where: { status: { not: "COMPLETED" } },
@@ -42,7 +45,8 @@ export default async function AdminHome() {
   });
   const now = new Date();
   const { start: monthStart } = monthRange(now);
-  const [doneMonth, lateBills, newLeads, clients, sites, units, occupied, monthBills] = await Promise.all([
+  const [today, doneMonth, lateBills, newLeads, clients, sites, units, occupied, monthBills] = await Promise.all([
+    todayBoard(now),
     db.job.count({ where: { status: "COMPLETED", approvedAt: { gte: monthStart } } }),
     db.bill.count({ where: { status: "DUE", dueDate: { lt: now } } }),
     db.lead.count({ where: { status: "NEW" } }),
@@ -67,6 +71,14 @@ export default async function AdminHome() {
       />
       <h2 className="sr-only">{t("home.snapshot")}</h2>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
+        <Tile
+          href="/admin/jobs/today"
+          icon="calendar"
+          label={t("home.today")}
+          value={today.jobs.length}
+          sub={t("home.todaySub", { done: today.done.length, total: today.jobs.length, late: today.late.length })}
+          tone={today.late.length ? "warn" : "plain"}
+        />
         <Tile href="/admin/clients" icon="helpers" label={t("home.clients")} value={clients} />
         <Tile href="/admin/clients" icon="building" label={t("home.sites")} value={sites} />
         <Tile href="/admin/setup#units" icon="door" label={t("home.units")} value={units} sub={t("home.unitsSub", { count: occupied })} />
