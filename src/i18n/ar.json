@@ -731,5 +731,11 @@
   "today.logEmpty": "لا يوجد نشاط اليوم بعد",
   "today.system": "النظام",
   "home.today": "مهام اليوم",
-  "home.todaySub": "{done} من {total} منجزة · {late} متأخرة"
+  "home.todaySub": "{done} من {total} منجزة · {late} متأخرة",
+  "why.NO_WORKERS": "لا يوجد فنيون نشطون بعد. أضف فنيًا من صفحة الفنيين.",
+  "why.NO_AREA_COVER": "لا يوجد فني يغطي {area}. أضف {area} إلى نطاقات أحد الفنيين.",
+  "why.NO_SKILL": "لا يوجد فني في {area} يتولى {category}. أضف التخصص لأحد الفنيين، أو عيّن يدويًا.",
+  "workers.unassignedBanner": "{count} مهام مفتوحة لم تُسند لأي فني بعد.",
+  "workers.unassignedLink": "اعرف السبب وعيّن",
+  "worker.waitingApproval": "منجزة، بانتظار الموافقة"
 }

@@ -27,6 +27,10 @@ export default async function Workers({ searchParams }: { searchParams: Promise<
     },
     orderBy: [{ employeeNo: "asc" }, { name: "asc" }],
   });
+  // Open jobs no technician holds (or held by someone no longer active) never show in the table below.
+  const unassigned = await db.job.count({
+    where: { status: { in: ["NEW", "SCHEDULED", "IN_PROGRESS"] }, OR: [{ assigneeId: null }, { assignee: { active: false } }] },
+  });
   const r = new Date(Date.now() + 3 * 3600_000);
   const endOfToday = new Date(Date.UTC(r.getUTCFullYear(), r.getUTCMonth(), r.getUTCDate() + 1) - 3 * 3600_000);
 
@@ -35,6 +39,12 @@ export default async function Workers({ searchParams }: { searchParams: Promise<
       <BackLink href="/admin" label={t("home.back")} />
       {added && <p role="status" className="mb-4 rounded-xl bg-done-bg px-4 py-3 text-done-ink">{t("admin.workerAdded")}</p>}
       <PageHeader title={t("nav.workers")} sub={t("workers.sub")} action={<Link href="/admin/workers/new" className="btn-primary btn">{t("admin.addWorker")}</Link>} />
+      {unassigned > 0 && (
+        <p role="status" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-urgent-bg px-4 py-3 text-urgent-ink">
+          <span>{t("workers.unassignedBanner", { count: unassigned })}</span>
+          <Link href="/admin/jobs/assign" className="font-semibold underline">{t("workers.unassignedLink")}</Link>
+        </p>
+      )}
       <form className="mb-4 flex gap-2" role="search">
         <input name="q" defaultValue={query} placeholder={t("workers.searchPh")} className="input max-w-sm" aria-label={t("workers.searchPh")} />
         <button className="btn-secondary btn">{t("workers.search")}</button>
