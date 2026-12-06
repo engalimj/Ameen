@@ -734,6 +734,7 @@
   "home.todaySub": "{done} of {total} done · {late} late",
   "wa.title": "WhatsApp agent",
   "wa.sub": "Conversations on Ameen's WhatsApp number: diagnosis, estimate, and a job only after the customer confirms.",
+  "wa.allConversations": "All conversations",
   "wa.conversations": "Conversations",
   "wa.empty": "No conversations yet. Try the simulator.",
   "wa.simulator": "Try it (simulator)",
