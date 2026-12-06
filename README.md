@@ -81,15 +81,31 @@ and the worker. Code: `src/lib/ai.ts`, `src/components/VoiceReport.tsx`.
 Without `ELEVENLABS_API_KEY` there is no transcript and the tenant picks the category;
 without `ANTHROPIC_API_KEY` a keyword list (Arabic and English) picks it.
 
-**Report on WhatsApp.** A tenant can send a voice note, video, photo or a text to
-Ameen's WhatsApp number. The request is created and assigned straight away (no review
-step) and the tenant gets a reply with the request number, the category, the technician
-and the time. Numbers that are not a registered tenant get a polite reply and nothing is
-created. Code: `src/lib/whatsapp.ts`, webhook at `/api/whatsapp/webhook`. To switch it on
-when the number is ready: in Meta for Developers, set the webhook callback URL to
-`<APP_URL>/api/whatsapp/webhook`, the verify token to `WHATSAPP_VERIFY_TOKEN`, subscribe to
-`messages`, and set `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID`, `WHATSAPP_APP_SECRET` and
-`MESSAGING_MODE=live`.
+**WhatsApp agent.** A tenant sends a voice note, photo, video or text to Ameen's WhatsApp
+number. The agent (`src/lib/agent.ts`, Claude) reads everything in the conversation and
+either asks one short question (at most two), or replies with the likely cause, what the
+tenant can safely do now, what the technician will do, and an approximate cost (labor plus
+materials) with three buttons: send a technician, no thanks, talk to someone. **The job is
+created only when the tenant taps "send a technician"** (or types yes); it is then assigned
+like any other request and the tenant gets the technician and time. Dangerous situations
+(sparks, gas, water through a ceiling) get safety instructions and an urgent job at once.
+Prices are never written by the model: it picks labor and material keys from the price list
+(`src/lib/pricing.ts`, editable on `/admin/prices`, each row with its source and the date it
+was checked) and the code adds them up. Labor ranges come from published prices of Saudi home
+service platforms; material prices are placeholders until the store price check is added. The
+accepted estimate shows on the job page for admin and the technician. Numbers that are not a
+registered tenant get a polite reply and nothing is created.
+
+`/admin/whatsapp` lists every conversation and has a simulator: send a text, voice note, photo
+or video as any tenant through exactly the same code, and tap the buttons. Without
+`ANTHROPIC_API_KEY` a keyword match stands in for the agent (category and labor only).
+
+To connect a real number: in Meta for Developers, create an app with the WhatsApp product. For
+a test, Meta's free test number works straight away: add your own phone under "To" as a
+recipient (up to 5 numbers), and add the same phone as a tenant in Ameen. Set the webhook
+callback URL to `<APP_URL>/api/whatsapp/webhook`, the verify token to `WHATSAPP_VERIFY_TOKEN`,
+subscribe to `messages`, and set `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID`, `WHATSAPP_APP_SECRET`,
+`ANTHROPIC_API_KEY`, `ELEVENLABS_API_KEY` and `MESSAGING_MODE=live`.
 
 **Approval.** The owner approves finished work or sends it back. The Ameen team can do either on the owner's behalf from the job page. A job not answered within 48 hours is approved automatically (daily job, and whenever the admin or owner home opens). The owner is told in both cases.
 
@@ -119,7 +135,7 @@ Bengali: add `ur.json` or `bn.json` with the same keys, add one line to
 - [ ] SMS provider for sign-in codes (`sendOtp` in `src/lib/messaging.ts`)
 - [ ] Meta WhatsApp Business verification and an approved `payment_reminder` template
 - [ ] Voice and video reports: set `ANTHROPIC_API_KEY` and `ELEVENLABS_API_KEY` (optional: `ANTHROPIC_MODEL`, `ELEVENLABS_STT_MODEL`). Recordings are sent to Anthropic and ElevenLabs for processing; check this against PDPL and mention it in the privacy policy
-- [ ] WhatsApp reports: Ameen's WhatsApp number, then the webhook settings under "Report on WhatsApp" above
+- [ ] WhatsApp agent: Ameen's WhatsApp number, then the webhook settings under "WhatsApp agent" above; replace the placeholder material prices on `/admin/prices`
 - [ ] Payment gateway merchant account (Moyasar is wired in; set `PAYMENT_GATEWAY=moyasar`)
 - [ ] Decide where collected owner money settles (check with an accountant)
 - [ ] Schedule the daily job and set `CRON_SECRET`

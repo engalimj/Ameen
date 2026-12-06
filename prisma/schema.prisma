@@ -161,6 +161,7 @@ model Job {
   workerNote          String?
   outcome             String? // what the worker did, comma separated codes (see WORK_OUTCOMES)
   reportedBy          String? // VOICE | VIDEO when the tenant recorded the problem instead of typing it
+  estimate            String? // JSON: diagnosis and price estimate the tenant accepted on WhatsApp (see src/lib/pricing.ts)
   rating              Int?
   ratingNote          String?
   createdAt           DateTime           @default(now())
@@ -285,4 +286,68 @@ model InboundMessage {
   fromPhone String
   jobId     String?
   createdAt DateTime @default(now())
+}
+
+// WhatsApp agent: one conversation per problem a person reports. The agent
+// diagnoses it, quotes an approximate price, and a job is created only after
+// the person taps "Send a technician" (see src/lib/whatsapp.ts).
+model Conversation {
+  id        String        @id @default(cuid())
+  phone     String // E.164
+  userId    String?
+  locale    String        @default("ar")
+  status    String        @default("OPEN") // OPEN | CLARIFYING | QUOTED | CONFIRMED | DECLINED | HANDOFF | CLOSED
+  questions Int           @default(0) // clarifying questions asked so far
+  analysis  String? // JSON: the agent's latest diagnosis
+  quote     String? // JSON: the price estimate shown to the person
+  jobId     String?
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  messages  ChatMessage[]
+
+  @@index([phone, updatedAt])
+}
+
+// Every WhatsApp message in and out, for the admin's conversation view and the simulator.
+model ChatMessage {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  direction      String // IN | OUT
+  kind           String // TEXT | AUDIO | IMAGE | VIDEO | BUTTONS | BUTTON_REPLY
+  body           String       @default("")
+  mediaUrl       String?
+  buttons        String? // JSON [{ id, title }] for BUTTONS
+  createdAt      DateTime     @default(now())
+}
+
+// Materials the agent can price, with where the price came from and when it was checked.
+model PriceItem {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  nameAr    String
+  nameEn    String
+  unit      String   @default("piece") // piece | meter | kg
+  category  String // PLUMBING | ELECTRICAL | AC | OTHER
+  minPrice  Int // halalas
+  maxPrice  Int // halalas
+  source    String // e.g. "Amazon.sa", "SACO", "PLACEHOLDER"
+  sourceUrl String?
+  checkedAt DateTime @default(now())
+  active    Boolean  @default(true)
+}
+
+// Labor price ranges per kind of work, compared against the local market.
+model LaborRate {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  nameAr    String
+  nameEn    String
+  category  String
+  minPrice  Int // halalas
+  maxPrice  Int // halalas
+  source    String
+  sourceUrl String?
+  checkedAt DateTime @default(now())
+  active    Boolean  @default(true)
 }
