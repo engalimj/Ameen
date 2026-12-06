@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
 import { getI18n } from "@/i18n";
 import { flagProblemAction, saveWorkAction, startJobAction } from "@/app/actions/worker";
-import { JobPhotos, JobSummary, JobTimeline, jobInclude } from "@/components/Jobs";
+import { JobEstimate, JobPhotos, JobSummary, JobTimeline, jobInclude } from "@/components/Jobs";
 import { CheckAnswer, OUTCOME_ICONS, OptionTiles, PROBLEM_ICONS } from "@/components/WorkerOptions";
 import { PhotoPicker } from "@/components/PhotoPicker";
 import { WORK_OUTCOMES, WORK_PROBLEMS } from "@/lib/constants";
@@ -60,6 +60,7 @@ export default async function WorkerJob({
             <h1 className="h1">{job.title}</h1>
             <p className="flex items-center gap-1 text-muted"><Icon name="pin" size={16} />{job.site.name}{job.unit ? ` · ${job.unit.label}` : ""}</p>
             {job.description && <p className="mt-2">{job.description}</p>}
+            <JobEstimate estimate={job.estimate} t={t} locale={locale} />
             <JobPhotos photos={job.photos.filter((p) => p.kind === "REQUEST")} t={t} />
           </section>
 

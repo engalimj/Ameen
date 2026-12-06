@@ -99,6 +99,7 @@ export function JobSummary({ job, t, fmtDateTime, locale }: { job: FullJob; t: T
       </div>
       <h1 className="h1 mt-2">{job.title}</h1>
       {job.description && <p className="mt-2 whitespace-pre-line text-muted">{job.description}</p>}
+      <JobEstimate estimate={job.estimate} t={t} locale={locale} />
       <dl className="mt-4 grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
         {rows.map(([k, v]) => (
           <div key={k} className="flex justify-between gap-3 border-b border-ivory py-1.5">
@@ -136,6 +137,45 @@ export function JobSummary({ job, t, fmtDateTime, locale }: { job: FullJob; t: T
       <JobChecks checks={job.checks} t={t} locale={locale} />
       <JobPhotos photos={job.photos} t={t} />
     </section>
+  );
+}
+
+type Estimate = {
+  cause?: string;
+  fix?: string[];
+  quote?: { min: number; max: number; labor: { ar: string; en: string; min: number; max: number } | null; materials: { ar: string; en: string; qty: number }[] } | null;
+};
+
+/** The WhatsApp agent's diagnosis and the price range the customer accepted. */
+export function JobEstimate({ estimate, t, locale }: { estimate: string | null; t: T; locale: string }) {
+  if (!estimate) return null;
+  let e: Estimate;
+  try {
+    e = JSON.parse(estimate) as Estimate;
+  } catch {
+    return null;
+  }
+  if (!e.cause && !e.fix?.length && !e.quote) return null;
+  const sar = (h: number) => String(Math.round(h / 100));
+  const name = (x: { ar: string; en: string }) => (locale === "en" ? x.en : x.ar);
+  return (
+    <div className="mt-4 rounded-xl bg-sage-tint/50 px-3 py-2 text-sm">
+      <p className="font-semibold">{t("estimate.title")}</p>
+      {e.cause && <p className="mt-1"><strong>{t("estimate.cause")}:</strong> {e.cause}</p>}
+      {e.fix && e.fix.length > 0 && (
+        <div className="mt-1">
+          <strong>{t("estimate.fix")}:</strong>
+          <ol className="ms-5 list-decimal">{e.fix.map((f, i) => <li key={i}>{f}</li>)}</ol>
+        </div>
+      )}
+      {e.quote && (
+        <p className="mt-1">
+          <strong>{t("estimate.total", { min: sar(e.quote.min), max: sar(e.quote.max) })}</strong>
+          {e.quote.labor ? ` · ${t("estimate.labor")}: ${name(e.quote.labor)}` : ""}
+          {e.quote.materials.length > 0 ? ` · ${t("estimate.materials")}: ${e.quote.materials.map((m) => `${name(m)} × ${m.qty}`).join("، ")}` : ""}
+        </p>
+      )}
+    </div>
   );
 }
 
