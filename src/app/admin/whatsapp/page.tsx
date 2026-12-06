@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
 import { getI18n } from "@/i18n";
 import { BackLink, Empty, PageHeader } from "@/components/PortalShell";
+import { Icon } from "@/components/Icon";
 import { Chip } from "@/components/StatusChip";
 import { SubmitButton } from "@/components/SubmitButton";
 import { simulateAction, staffReplyAction } from "@/app/actions/whatsapp";
@@ -16,7 +17,7 @@ const CHIP: Record<string, string> = { OPEN: "NEW", CLARIFYING: "DUE", QUOTED: "
 function Body({ text }: { text: string }) {
   const parts = text.split(/(\*[^*\n]+\*)/g);
   return (
-    <p dir="auto" className="whitespace-pre-line break-words">
+    <p dir="auto" className="whitespace-pre-line [overflow-wrap:anywhere]">
       {parts.map((p, i) => (p.startsWith("*") && p.endsWith("*") && p.length > 2 ? <strong key={i}>{p.slice(1, -1)}</strong> : p))}
     </p>
   );
@@ -41,7 +42,7 @@ export default async function WhatsApp({ searchParams }: { searchParams: Promise
       <BackLink href="/admin/settings" label={t("nav.settings")} />
       <PageHeader title={t("wa.title")} sub={t("wa.sub")} />
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-        <section aria-labelledby="wa-list" className="flex flex-col gap-2">
+        <section aria-labelledby="wa-list" className={`min-w-0 flex-col gap-2 ${current ? "hidden lg:flex" : "flex"}`}>
           <h2 id="wa-list" className="h2">{t("wa.conversations")}</h2>
           {conversations.length === 0 ? (
             <Empty text={t("wa.empty")} />
@@ -54,7 +55,7 @@ export default async function WhatsApp({ searchParams }: { searchParams: Promise
                       <span className="font-semibold">{names.get(c.phone) ?? <span dir="ltr">{c.phone}</span>}</span>
                       <Chip kind={CHIP[c.status] ?? "NEW"} label={t(`wa.status.${c.status}` as never)} />
                     </span>
-                    <span className="mt-1 line-clamp-2 block text-sm text-muted [overflow-wrap:anywhere]">{c.messages[0]?.body || "…"}</span>
+                    <span className="mt-1 line-clamp-2 block break-all text-sm text-muted [overflow-wrap:anywhere]">{c.messages[0]?.body || "…"}</span>
                     <span className="mt-1 block text-xs text-muted">{fmtDateTime(c.updatedAt)}</span>
                   </Link>
                 </li>
@@ -63,9 +64,15 @@ export default async function WhatsApp({ searchParams }: { searchParams: Promise
           )}
         </section>
 
-        <section aria-labelledby="wa-chat" className="flex flex-col gap-3">
-          <h2 id="wa-chat" className="h2">
-            {current ? (names.get(current.phone) ?? current.phone) : t("wa.simulator")}
+        <section aria-labelledby="wa-chat" className="flex min-w-0 flex-col gap-3">
+          {current && (
+            <Link href="/admin/whatsapp" className="inline-flex items-center gap-1 text-sm text-sage-deep lg:hidden">
+              <Icon name="back" size={18} />
+              {t("wa.allConversations")}
+            </Link>
+          )}
+          <h2 id="wa-chat" className="h2 [overflow-wrap:anywhere]">
+            {current ? (names.get(current.phone) ?? <span dir="ltr">{current.phone}</span>) : t("wa.simulator")}
           </h2>
           {current && (
             <div className="card flex flex-col gap-3 bg-ivory">
@@ -76,10 +83,10 @@ export default async function WhatsApp({ searchParams }: { searchParams: Promise
                   <div key={m.id} className={`flex flex-col ${out ? "items-end" : "items-start"}`}>
                     <div className={`max-w-[85%] rounded-2xl px-4 py-2 text-sm ${out ? "bg-sage-tint" : "bg-white border border-line"}`}>
                       {m.mediaUrl && /\.(jpg|png|webp)$/.test(m.mediaUrl) && (
-                        <img src={m.mediaUrl} alt="" className="mb-2 max-h-56 rounded-lg" />
+                        <img src={m.mediaUrl} alt="" className="mb-2 max-h-56 max-w-full rounded-lg" />
                       )}
-                      {m.mediaUrl && /\.(m4a|weba|ogg|mp3|aac|wav)$/.test(m.mediaUrl) && <audio src={m.mediaUrl} controls className="mb-2 w-60" />}
-                      {m.mediaUrl && /\.(mp4|mov|webm|3gp)$/.test(m.mediaUrl) && <video src={m.mediaUrl} controls className="mb-2 max-h-56 rounded-lg" />}
+                      {m.mediaUrl && /\.(m4a|weba|ogg|mp3|aac|wav)$/.test(m.mediaUrl) && <audio src={m.mediaUrl} controls className="mb-2 w-full max-w-60" />}
+                      {m.mediaUrl && /\.(mp4|mov|webm|3gp)$/.test(m.mediaUrl) && <video src={m.mediaUrl} controls className="mb-2 max-h-56 max-w-full rounded-lg" />}
                       {m.kind === "BUTTON_REPLY" ? <p className="font-semibold">↩ {m.body}</p> : m.body && <Body text={m.body} />}
                     </div>
                     {buttons.length > 0 && (
@@ -120,7 +127,7 @@ export default async function WhatsApp({ searchParams }: { searchParams: Promise
             </div>
             <label className="flex flex-col gap-1 text-sm">
               {t("wa.from")}
-              <select name="phone" defaultValue={phone} className="input">
+              <select name="phone" defaultValue={phone} className="input w-full min-w-0">
                 {tenants.map((u) => (
                   <option key={u.id} value={u.phone}>
                     {u.name} · {u.unit?.label} · {u.unit?.site.name} ({u.phone})

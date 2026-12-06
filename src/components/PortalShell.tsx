@@ -26,7 +26,7 @@ export async function PortalShell({
   const unread = await db.notification.count({ where: { userId: user.id, readAt: null } });
   const viewAs = await getViewAs();
   return (
-    <div className="min-h-dvh pb-24 md:pb-10">
+    <div className="min-h-dvh pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-10">
       {viewAs && (
         <div className="no-print sticky top-0 z-30 flex flex-wrap items-center justify-center gap-3 bg-slate px-4 py-2 text-sm text-white">
           <span>
@@ -76,9 +76,9 @@ export async function PortalShell({
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-6xl px-4 py-6">{children}</main>
+      <main className="mx-auto max-w-6xl min-w-0 px-4 py-6">{children}</main>
       <nav
-        className="no-print fixed inset-x-0 bottom-0 z-20 flex border-t border-sand bg-white md:hidden"
+        className="no-print fixed inset-x-0 bottom-0 z-20 flex border-t border-sand bg-white pb-[env(safe-area-inset-bottom)] lg:hidden"
         aria-label={t("nav.main")}
       >
         {nav.slice(0, 5).map((n) => (
