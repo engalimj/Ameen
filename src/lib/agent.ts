@@ -3,8 +3,9 @@ import "server-only";
 // It reads everything the person has said and sent in this conversation (voice
 // transcripts, typed text, photos) and decides one of four things:
 //   ASK        one short clarifying question (at most two per conversation)
-//   DIAGNOSE   likely cause, safe steps now, what the technician will do, and the
-//              labor and materials to price (keys from the price list only)
+//   DIAGNOSE   up to 3 likely causes (most likely first), how each is fixed and
+//              what the person can safely do themselves, then the labor and
+//              materials to price (keys from the price list only)
 //   DANGER     immediate safety instructions; a job is created at once as urgent
 //   OFF_TOPIC  not a maintenance problem; a polite reply (WhatsApp policy: the bot
 //              serves Ameen's maintenance work only)
@@ -12,7 +13,11 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { CATEGORIES, type Category } from "./categories";
 import { guessFromText } from "./ai";
+import { findProblem } from "./agent-kb";
 import type { Catalog } from "./pricing";
+
+/** One likely cause: how it is fixed, and what the person can do themselves ("" = technician only). */
+export type AgentCause = { cause: string; fix: string; diy: string };
 
 export type AgentTurn = { from: "customer" | "ameen"; text: string };
 
@@ -22,7 +27,9 @@ export type AgentResult = {
   category: Category;
   title: string;
   urgent: boolean;
+  /** One line for the maintenance team: the most likely cause. */
   cause: string;
+  causes: AgentCause[];
   safeSteps: string[];
   fix: string[];
   labor: string;
@@ -35,7 +42,11 @@ const SYSTEM = `You are Ameen's maintenance assistant on WhatsApp. Ameen (أمي
 Your job, in order:
 1. Understand the problem from everything in the conversation.
 2. If you cannot tell what is wrong or where, and you are allowed to ask, ask ONE short, specific question (for example: ask for a photo of the pipe under the sink, or whether the breaker has tripped). Never ask for something already given.
-3. Otherwise diagnose: the most likely cause in one or two plain sentences ("most likely", never certain), up to 3 safe things the person can do right now, and up to 4 short steps the technician will do.
+3. Otherwise diagnose. List 1 to 3 likely causes, most likely first, the way an experienced technician explains it on the phone. For each cause:
+   - cause: what is probably wrong, in a few plain words (for an AC dripping water: "the indoor drain line is blocked with dust or algae").
+   - fix: how a technician fixes it, in one short sentence ("clear the drain with compressed air and clean the tray").
+   - diy: one short sentence on what the person can safely do themselves to check or fix it, or "" when it needs a technician.
+   Also give "cause" (the most likely cause in one line, for the maintenance team), up to 2 safeSteps only when something should be done right away to limit damage (for example: close the valve under the sink), and up to 4 short steps the technician will do (fix).
 4. Pick the labor item and the materials from the price list below that this repair most likely needs, with quantities. Use only keys from the lists. Include a material only if the repair probably replaces it; leave materials empty when nothing is replaced. If nothing fits, use labor VISIT.
 
 Safety rules:
@@ -58,6 +69,15 @@ function schema(catalog: Catalog) {
       title: { type: "string" },
       urgent: { type: "boolean" },
       cause: { type: "string" },
+      causes: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: { cause: { type: "string" }, fix: { type: "string" }, diy: { type: "string" } },
+          required: ["cause", "fix", "diy"],
+          additionalProperties: false,
+        },
+      },
       safeSteps: { type: "array", items: { type: "string" } },
       fix: { type: "array", items: { type: "string" } },
       labor: { type: "string", enum: catalog.labor.map((l) => l.key) },
@@ -71,7 +91,7 @@ function schema(catalog: Catalog) {
         },
       },
     },
-    required: ["action", "reply", "category", "title", "urgent", "cause", "safeSteps", "fix", "labor", "materials"],
+    required: ["action", "reply", "category", "title", "urgent", "cause", "causes", "safeSteps", "fix", "labor", "materials"],
     additionalProperties: false,
   };
 }
@@ -84,28 +104,42 @@ function priceList(catalog: Catalog) {
 
 let client: Anthropic | null = null;
 
-/** Without ANTHROPIC_API_KEY: a keyword guess, so the flow still works in a demo. */
-function fallback(turns: AgentTurn[], hasImage: boolean): AgentResult {
+/**
+ * Without ANTHROPIC_API_KEY (or when the call fails): the common problems in
+ * agent-kb.ts, else a keyword guess, so the flow still works in a demo.
+ */
+function fallback(turns: AgentTurn[], hasImage: boolean, locale: string): AgentResult {
   const text = turns.filter((t) => t.from === "customer").map((t) => t.text).join(" ");
   const guess = guessFromText(text);
+  const lang = locale === "en" ? "en" : "ar";
+  const none = { reply: "", cause: "", causes: [], safeSteps: [], fix: [], materials: [], by: "KEYWORDS" as const };
+  if (!text.trim() && !hasImage) return { ...none, action: "OFF_TOPIC", category: "OTHER", title: "", urgent: false, labor: "VISIT" };
+  const title = text.replace(/\s+/g, " ").trim().slice(0, 80);
+  // The latest message decides; earlier ones only help when it says too little ("it's still dripping").
+  const last = turns.filter((t) => t.from === "customer").at(-1)?.text ?? "";
+  // A short message with no problem in it ("hello", "thanks") is not a new report.
+  if (last && !last.startsWith("[") && last.length < 25 && !findProblem(last) && (guessFromText(last)?.category ?? "OTHER") === "OTHER" && !guess?.urgent) {
+    return { ...none, action: "OFF_TOPIC", category: "OTHER", title: "", urgent: false, labor: "VISIT" };
+  }
+  const kb = guess?.urgent ? null : (findProblem(last) ?? findProblem(text));
+  if (kb) {
+    const causes = kb.causes.map((c) => ({ cause: c.cause[lang], fix: c.fix[lang], diy: c.diy?.[lang] ?? "" }));
+    return {
+      ...none,
+      action: "DIAGNOSE",
+      category: kb.category,
+      title: kb.title[lang],
+      urgent: false,
+      cause: causes[0].cause,
+      causes,
+      fix: causes.map((c) => c.fix),
+      labor: kb.labor,
+      materials: kb.materials,
+    };
+  }
   const category = guess?.category ?? "OTHER";
   const labor = { AC: "AC_NOT_COOLING", PLUMBING: "LEAK_FIX", ELECTRICAL: "SOCKET_REPLACE", CLEANING: "CLEANING", OTHER: "VISIT" }[category];
-  if (!text.trim() && !hasImage) {
-    return { action: "OFF_TOPIC", reply: "", category, title: "", urgent: false, cause: "", safeSteps: [], fix: [], labor: "VISIT", materials: [], by: "KEYWORDS" };
-  }
-  return {
-    action: guess?.urgent ? "DANGER" : "DIAGNOSE",
-    reply: "",
-    category,
-    title: text.replace(/\s+/g, " ").trim().slice(0, 80),
-    urgent: !!guess?.urgent,
-    cause: "",
-    safeSteps: [],
-    fix: [],
-    labor,
-    materials: [],
-    by: "KEYWORDS",
-  };
+  return { ...none, action: guess?.urgent ? "DANGER" : "DIAGNOSE", category, title, urgent: !!guess?.urgent, labor };
 }
 
 async function imageBlock(file: File): Promise<Anthropic.Beta.BetaContentBlockParam | null> {
@@ -119,7 +153,7 @@ async function imageBlock(file: File): Promise<Anthropic.Beta.BetaContentBlockPa
 /** Decide what to do with the conversation so far. Never throws. */
 export async function runAgent(input: { turns: AgentTurn[]; images: File[]; locale: string; canAsk: boolean; catalog: Catalog }): Promise<AgentResult> {
   const { turns, images, locale, canAsk, catalog } = input;
-  if (!process.env.ANTHROPIC_API_KEY) return fallback(turns, images.length > 0);
+  if (!process.env.ANTHROPIC_API_KEY) return fallback(turns, images.length > 0, locale);
   client ??= new Anthropic({ timeout: 60_000, maxRetries: 1 });
 
   const content: Anthropic.Beta.BetaContentBlockParam[] = [];
@@ -153,16 +187,17 @@ export async function runAgent(input: { turns: AgentTurn[]; images: File[]; loca
     });
     if (res.stop_reason !== "end_turn") {
       console.error("[agent] stopped", res.stop_reason);
-      return fallback(turns, images.length > 0);
+      return fallback(turns, images.length > 0, locale);
     }
     const text = res.content.find((b) => b.type === "text");
-    if (!text || text.type !== "text") return fallback(turns, images.length > 0);
+    if (!text || text.type !== "text") return fallback(turns, images.length > 0, locale);
     const out = JSON.parse(text.text) as Omit<AgentResult, "by">;
     if (out.action === "ASK" && !canAsk) out.action = "DIAGNOSE";
     return {
       ...out,
       title: String(out.title ?? "").trim().slice(0, 120),
-      safeSteps: (out.safeSteps ?? []).slice(0, 3),
+      causes: (out.causes ?? []).slice(0, 3),
+      safeSteps: (out.safeSteps ?? []).slice(0, 2),
       fix: (out.fix ?? []).slice(0, 4),
       materials: (out.materials ?? []).slice(0, 8),
       by: "AI",
@@ -170,6 +205,6 @@ export async function runAgent(input: { turns: AgentTurn[]; images: File[]; loca
   } catch (e) {
     if (e instanceof Anthropic.APIError) console.error("[agent] failed", e.status, e.message);
     else console.error("[agent] error", e);
-    return fallback(turns, images.length > 0);
+    return fallback(turns, images.length > 0, locale);
   }
 }
