@@ -136,6 +136,7 @@ const T = {
     safe: "*سوّها الحين:*",
     fix: "*وش بيسوي الفني:*",
     choose: "تقدر تجرب الحلول اللي تقدر عليها بنفسك، أو نرسل لك فني.",
+    unsure: "ما قدرت أحدد السبب من الرسالة بدقة. الأفضل زيارة معاينة يشوف فيها الفني المشكلة ويحدد السبب والحل، والتكلفة التقريبية تحت. ولو تقدر ترسل صورة أو فيديو قصير يوضح المشكلة أكثر، أرسله وأحاول أشخّصها.",
     total: "*التكلفة التقريبية: {min} - {max} ريال*",
     labor: "أجرة اليد ({name}): {min} - {max} ريال",
     materials: "المواد: {min} - {max} ريال",
@@ -176,6 +177,7 @@ const T = {
     safe: "*Do this now:*",
     fix: "*What the technician will do:*",
     choose: "You can try the fixes you're able to do yourself, or we can send a technician.",
+    unsure: "I couldn't pin down the cause from the message. An inspection visit is best: the technician finds the cause and the fix, and the approximate cost is below. If you can send a photo or short video that shows the problem more clearly, send it and I'll try to diagnose it.",
     total: "*Approximate cost: SAR {min} - {max}*",
     labor: "Labor ({name}): SAR {min} - {max}",
     materials: "Materials: SAR {min} - {max}",
@@ -232,6 +234,7 @@ export function diagnosisText(a: AgentResult, s: Strings) {
   } else {
     if (a.cause) parts.push(fill(s.cause, { cause: a.cause }));
     if (a.fix.length) parts.push([s.fix, ...a.fix.map((x, i) => `${i + 1}. ${x}`)].join("\n"));
+    if (!a.cause && !a.fix.length) parts.push(s.unsure);
   }
   return parts.join("\n\n");
 }

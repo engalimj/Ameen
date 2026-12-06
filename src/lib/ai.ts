@@ -55,7 +55,7 @@ const KEYWORDS: [Category, RegExp][] = [
   ["CLEANING", /نظاف|وسخ|وساخة|زبالة|زباله|نفايات|قمامة|غبار|رائحة|ريحة|حشرات|صراصير|تنظيف|clean|dirty|trash|garbage|rubbish|dust|smell|pest|cockroach/i],
 ];
 
-const URGENT = /خطر|حريق|دخان|شرارة|التماس|طوفان|غرق|ينزل ماء من السقف|انقطاع الكهرباء|ما فيه كهرباء|مافي كهرباء|عاجل|ضروري|fire|smoke|spark|flood|urgent|emergency|no power/i;
+const URGENT = /ريحة غاز|ريحة الغاز|رائحة غاز|رائحة الغاز|تسريب غاز|تسرب غاز|gas leak|smell of gas|gas smell|smell gas|خطر|حريق|دخان|شرارة|التماس|طوفان|غرق|ينزل ماء من السقف|انقطاع الكهرباء|ما فيه كهرباء|مافي كهرباء|عاجل|ضروري|fire|smoke|spark|flood|urgent|emergency|no power/i;
 
 export function guessFromText(text: string): { category: Category; urgent: boolean } | null {
   if (!text.trim()) return null;

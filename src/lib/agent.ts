@@ -13,7 +13,7 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { CATEGORIES, type Category } from "./categories";
 import { guessFromText } from "./ai";
-import { findProblem } from "./agent-kb";
+import { findProblem, referenceForPrompt } from "./agent-kb";
 import type { Catalog } from "./pricing";
 
 /** One likely cause: how it is fixed, and what the person can do themselves ("" = technician only). */
@@ -115,13 +115,14 @@ function fallback(turns: AgentTurn[], hasImage: boolean, locale: string): AgentR
   const none = { reply: "", cause: "", causes: [], safeSteps: [], fix: [], materials: [], by: "KEYWORDS" as const };
   if (!text.trim() && !hasImage) return { ...none, action: "OFF_TOPIC", category: "OTHER", title: "", urgent: false, labor: "VISIT" };
   const title = text.replace(/\s+/g, " ").trim().slice(0, 80);
-  // The latest message decides; earlier ones only help when it says too little ("it's still dripping").
+  // The latest message decides; earlier ones only help when it has no words (a photo or voice note without a transcript).
   const last = turns.filter((t) => t.from === "customer").at(-1)?.text ?? "";
-  // A short message with no problem in it ("hello", "thanks") is not a new report.
-  if (last && !last.startsWith("[") && last.length < 25 && !findProblem(last) && (guessFromText(last)?.category ?? "OTHER") === "OTHER" && !guess?.urgent) {
+  // A greeting or thanks with no problem in it is not a new report.
+  const GREETING = /^\s*(مرحبا|مرحبًا|هلا|اهلا|أهلا|السلام|سلام|صباح|مساء|شكرا|شكرًا|مشكور|يعطيك العافيه|يعطيك العافية|تمام|اوكي|أوكي|hi|hello|hey|good (morning|evening)|thanks|thank you|ok|okay)(?=$|[\s.!،,؟?])/i;
+  if (last && last.length < 40 && GREETING.test(last) && !findProblem(last) && (guessFromText(last)?.category ?? "OTHER") === "OTHER" && !guess?.urgent) {
     return { ...none, action: "OFF_TOPIC", category: "OTHER", title: "", urgent: false, labor: "VISIT" };
   }
-  const kb = guess?.urgent ? null : (findProblem(last) ?? findProblem(text));
+  const kb = guess?.urgent ? null : (findProblem(last) ?? (/^\[[^\]]+\]\s*$/.test(last) || !last ? findProblem(text) : null));
   if (kb) {
     const causes = kb.causes.map((c) => ({ cause: c.cause[lang], fix: c.fix[lang], diy: c.diy?.[lang] ?? "" }));
     return {
@@ -137,9 +138,10 @@ function fallback(turns: AgentTurn[], hasImage: boolean, locale: string): AgentR
       materials: kb.materials,
     };
   }
+  // Not one of the known problems: don't guess a repair; price an inspection visit
+  // (the message then says the technician finds the cause on site).
   const category = guess?.category ?? "OTHER";
-  const labor = { AC: "AC_NOT_COOLING", PLUMBING: "LEAK_FIX", ELECTRICAL: "SOCKET_REPLACE", CLEANING: "CLEANING", OTHER: "VISIT" }[category];
-  return { ...none, action: guess?.urgent ? "DANGER" : "DIAGNOSE", category, title, urgent: !!guess?.urgent, labor };
+  return { ...none, action: guess?.urgent ? "DANGER" : "DIAGNOSE", category, title, urgent: !!guess?.urgent, labor: category === "CLEANING" ? "CLEANING" : "VISIT" };
 }
 
 async function imageBlock(file: File): Promise<Anthropic.Beta.BetaContentBlockParam | null> {
@@ -182,7 +184,7 @@ export async function runAgent(input: { turns: AgentTurn[]; images: File[]; loca
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
       output_config: { effort: "medium", format: { type: "json_schema", schema: schema(catalog) } },
-      system: [{ type: "text", text: `${SYSTEM}\n\nPrice list:\n${priceList(catalog)}`, cache_control: { type: "ephemeral" } }],
+      system: [{ type: "text", text: `${SYSTEM}\n\nCommon problems in homes here and their usual causes (a reference, not a limit; the photo and their words come first):\n${referenceForPrompt()}\n\nPrice list:\n${priceList(catalog)}`, cache_control: { type: "ephemeral" } }],
       messages: [{ role: "user", content }],
     });
     if (res.stop_reason !== "end_turn") {

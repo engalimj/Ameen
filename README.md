@@ -99,10 +99,14 @@ registered tenant get a polite reply and nothing is created.
 
 `/admin/whatsapp` lists every conversation and has a simulator: send a text, voice note, photo
 or video as any tenant through exactly the same code, and tap the buttons. Without
-`ANTHROPIC_API_KEY` the common problems in `src/lib/agent-kb.ts` (AC dripping or not cooling,
-leaking mixer, blocked drain, toilet cistern, water heater, low pressure, leaks, sockets,
-lights) stand in for the agent, with their causes and fixes; anything else gets a keyword
-guess of category and labor only.
+`ANTHROPIC_API_KEY` the common household problems in `src/lib/agent-kb.ts` stand in for the
+agent, with their causes, fixes and do-it-yourself steps: AC (dripping, smell, noise, won't
+start, not cooling), plumbing (no water, heater, blocked toilet or drain, drain smell, cistern,
+pressure, mixer, leaks), building (roof leak, damp and mould, cracks and paint, tiles),
+fittings (windows, cabinets, curtains, doors and locks), electrical (tripping breaker,
+doorbell, sockets, lights, exhaust fans), appliances (washing machine, dishwasher, fridge,
+oven) and pests. Anything else is priced as an inspection visit, with a note asking for a
+photo or video. The same list goes into the Claude prompt as a reference.
 
 To connect a real number: in Meta for Developers, create an app with the WhatsApp product. For
 a test, Meta's free test number works straight away: add your own phone under "To" as a
