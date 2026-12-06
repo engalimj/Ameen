@@ -83,9 +83,10 @@ without `ANTHROPIC_API_KEY` a keyword list (Arabic and English) picks it.
 
 **WhatsApp agent.** A tenant sends a voice note, photo, video or text to Ameen's WhatsApp
 number. The agent (`src/lib/agent.ts`, Claude) reads everything in the conversation and
-either asks one short question (at most two), or replies with the likely cause, what the
-tenant can safely do now, what the technician will do, and an approximate cost (labor plus
-materials) with three buttons: send a technician, no thanks, talk to someone. **The job is
+either asks one short question (at most two), or replies with up to three likely causes
+(most likely first), how each is fixed and what the tenant can safely do themselves, then an
+approximate cost (labor plus materials) with three buttons: send a technician, I'll fix it
+myself, talk to someone. Replies follow the language the tenant wrote in. **The job is
 created only when the tenant taps "send a technician"** (or types yes); it is then assigned
 like any other request and the tenant gets the technician and time. Dangerous situations
 (sparks, gas, water through a ceiling) get safety instructions and an urgent job at once.
@@ -98,7 +99,10 @@ registered tenant get a polite reply and nothing is created.
 
 `/admin/whatsapp` lists every conversation and has a simulator: send a text, voice note, photo
 or video as any tenant through exactly the same code, and tap the buttons. Without
-`ANTHROPIC_API_KEY` a keyword match stands in for the agent (category and labor only).
+`ANTHROPIC_API_KEY` the common problems in `src/lib/agent-kb.ts` (AC dripping or not cooling,
+leaking mixer, blocked drain, toilet cistern, water heater, low pressure, leaks, sockets,
+lights) stand in for the agent, with their causes and fixes; anything else gets a keyword
+guess of category and labor only.
 
 To connect a real number: in Meta for Developers, create an app with the WhatsApp product. For
 a test, Meta's free test number works straight away: add your own phone under "To" as a
