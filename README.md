@@ -47,7 +47,11 @@ technician covers one or more areas. A new job goes automatically to the technic
 who covers the site's area and has the fewest jobs that day; a job is never given to
 a technician whose areas are set to somewhere else, automatically or by hand. A
 technician whose areas are not set yet (for example one added before areas existed)
-gets the jobs nobody in the area can take, so work still reaches them. Jobs nobody
+gets the jobs nobody in the area can take, so work still reaches them. A site with no area yet can
+go to any technician. When a job still can't be placed, the "Waiting to be
+assigned" page says why (no technician covers the area, or nobody there has the
+skill) and the technicians page shows how many open jobs no technician holds. Jobs
+held by a technician who was switched off are handed out again. Jobs nobody
 fits stay in "Waiting to be assigned" on the admin home, where admin picks a worker
 and a time. Waiting jobs are handed out again by the daily job and whenever a
 technician's areas or skills, or a site's area, change.
@@ -63,6 +67,15 @@ checklist, adds before and after photos (at least one after photo is required)
 and finishes. The owner approves, or sends it back with a reason, which reopens
 it. A failed item on an inspection creates a repair job automatically. Requests
 not started within 4 hours show as overdue to admin and owner.
+
+**Technicians.** `/admin/workers` lists every technician, with or without jobs, as
+cards: employee number, mobile (tap to call), company, areas, skills, language, and
+today / open / waiting-for-approval counts, with tabs for active and switched-off.
+"Add technician" is always at the top; "Edit details" opens `/admin/workers/<id>` to
+change anything, see their open jobs, or switch them off (nothing is deleted: they
+can't sign in, jobs they hadn't started go to others, and they can be switched back
+on). The add form keeps what was typed and shows any problem at the top; a number
+that belongs to a switched-off technician brings them back.
 
 **Specialties.** Every technician has one or more skills (AC, plumbing, electrical,
 cleaning, general maintenance), set on the workers page. A request with a category

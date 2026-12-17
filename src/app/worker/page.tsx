@@ -12,9 +12,10 @@ export default async function WorkerHome({ searchParams }: { searchParams: Promi
   const r = new Date(Date.now() + 3 * 3600_000);
   const endOfToday = new Date(Date.UTC(r.getUTCFullYear(), r.getUTCMonth(), r.getUTCDate() + 1) - 3 * 3600_000 - 1);
   const base = { assigneeId: user.id };
-  const [active, upcoming, waiting] = await Promise.all([
+  const [active, upcoming, waitingJobs] = await Promise.all([
     db.job.findMany({
-      where: { ...base, status: { in: ["NEW", "SCHEDULED", "IN_PROGRESS"] }, OR: [{ scheduledFor: null }, { scheduledFor: { lte: endOfToday } }] },
+      // Work already started always shows, even if it was scheduled for a later day.
+      where: { ...base, OR: [{ status: "IN_PROGRESS" }, { status: { in: ["NEW", "SCHEDULED"] }, OR: [{ scheduledFor: null }, { scheduledFor: { lte: endOfToday } }] }] },
       include: { site: true, unit: true },
       orderBy: [{ priority: "desc" }, { scheduledFor: "asc" }],
     }),
@@ -24,8 +25,9 @@ export default async function WorkerHome({ searchParams }: { searchParams: Promi
       orderBy: { scheduledFor: "asc" },
       take: 10,
     }),
-    db.job.count({ where: { ...base, status: "NEEDS_APPROVAL" } }),
+    db.job.findMany({ where: { ...base, status: "NEEDS_APPROVAL" }, include: { site: true, unit: true }, orderBy: { finishedAt: "desc" } }),
   ]);
+  const waiting = waitingJobs.length;
   return (
     <>
       <PageHeader
@@ -38,6 +40,12 @@ export default async function WorkerHome({ searchParams }: { searchParams: Promi
         <>
           <h2 className="h2 mb-3 mt-8">{t("worker.upcoming")}</h2>
           <JobList jobs={upcoming} hrefFor={(j) => `/worker/jobs/${j.id}`} t={t} fmt={(d) => fmtDate(d)} empty="" />
+        </>
+      )}
+      {waitingJobs.length > 0 && (
+        <>
+          <h2 className="h2 mb-3 mt-8">{t("worker.waitingApproval")}</h2>
+          <JobList jobs={waitingJobs} hrefFor={(j) => `/worker/jobs/${j.id}`} t={t} fmt={(d) => fmtDate(d)} empty="" />
         </>
       )}
     </>

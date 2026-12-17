@@ -147,8 +147,9 @@ export async function assignJob(jobId: string, assigneeId: string, scheduledFor:
 
 /** Give an open, unassigned job to the least busy worker in its area. Returns false when nobody fits. */
 export async function autoAssignJob(jobId: string, actorId: string | null) {
-  const job = await db.job.findUnique({ where: { id: jobId } });
-  if (!job || job.assigneeId || (job.status !== "NEW" && job.status !== "SCHEDULED")) return false;
+  const job = await db.job.findUnique({ where: { id: jobId }, include: { assignee: true } });
+  // A job held by a worker who was switched off counts as unassigned.
+  if (!job || (job.assignee && job.assignee.active) || (job.status !== "NEW" && job.status !== "SCHEDULED")) return false;
   const when = job.scheduledFor && job.scheduledFor > new Date() ? job.scheduledFor : nextFullHour();
   const pick = await pickWorker(job.siteId, when, isCategory(job.category) ? job.category : null);
   if (!pick.workerId) return false;
@@ -163,7 +164,7 @@ export async function autoAssignJob(jobId: string, actorId: string | null) {
  */
 export async function assignWaitingJobs(actorId: string | null) {
   const jobs = await db.job.findMany({
-    where: { assigneeId: null, status: { in: ["NEW", "SCHEDULED"] } },
+    where: { status: { in: ["NEW", "SCHEDULED"] }, OR: [{ assigneeId: null }, { assignee: { active: false } }] },
     orderBy: [{ priority: "desc" }, { createdAt: "asc" }],
     select: { id: true },
   });

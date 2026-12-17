@@ -9,7 +9,6 @@ import { addBillLine, generateBills, markBillPaid } from "@/lib/payments";
 import { runReminders, sendBillReminder } from "@/lib/reminders";
 import { notifyInApp, sendWhatsApp } from "@/lib/messaging";
 import { areasValue, coversSite, isArea } from "@/lib/areas";
-import { skillsValue } from "@/lib/categories";
 import { normalizePhone } from "@/lib/phone";
 import { sarToHalalas } from "@/lib/money";
 import { FREQUENCIES, JOB_TYPES, LINE_KINDS, PRIORITIES, ROLES } from "@/lib/constants";
@@ -239,15 +238,6 @@ export async function updateLeadAction(formData: FormData) {
   revalidatePath("/admin/leads");
 }
 
-export async function updateEmployeeNoAction(formData: FormData) {
-  await requireRole("ADMIN");
-  const id = str(formData, "id");
-  const employeeNo = opt(formData, "employeeNo")?.toUpperCase() ?? null;
-  if (employeeNo && (await db.user.findFirst({ where: { employeeNo, id: { not: id } } }))) redirect("/admin/workers?error=employeeNo");
-  await db.user.update({ where: { id }, data: { employeeNo } });
-  revalidatePath("/admin/workers");
-}
-
 /** Assign straight from a list. Time defaults to the next full hour. */
 export async function quickAssignAction(formData: FormData) {
   const admin = await requireRole("ADMIN");
@@ -288,40 +278,6 @@ export async function createClientWithOwnerAction(formData: FormData) {
   });
   revalidatePath("/admin/setup");
   redirect("/admin/clients?added=1");
-}
-
-/** A new field worker with the areas they cover. */
-export async function createWorkerAction(formData: FormData) {
-  await requireRole("ADMIN");
-  const phone = normalizePhone(str(formData, "phone"));
-  const name = str(formData, "name");
-  const areas = areasValue(formData.getAll("areas"));
-  if (!name || !phone) redirect("/admin/workers/new?error=1");
-  if (!areas) redirect("/admin/workers/new?error=areas");
-  if (await db.user.findUnique({ where: { phone } })) redirect("/admin/workers/new?error=phone");
-  const employeeNo = opt(formData, "employeeNo")?.toUpperCase() ?? null;
-  if (employeeNo && (await db.user.findFirst({ where: { employeeNo } }))) redirect("/admin/workers/new?error=employeeNo");
-  await db.user.create({
-    data: { name, phone, role: "WORKER", areas, skills: skillsValue(formData.getAll("skills")), employeeNo, locale: str(formData, "locale") || "ar", subcontractorId: opt(formData, "subcontractorId") },
-  });
-  // Jobs waiting for someone in this worker's area go to them now.
-  await assignWaitingJobs(null);
-  revalidatePath("/admin/workers");
-  redirect("/admin/workers?added=1");
-}
-
-export async function updateWorkerAreasAction(formData: FormData) {
-  await requireRole("ADMIN");
-  await db.user.update({ where: { id: str(formData, "id"), role: "WORKER" }, data: { areas: areasValue(formData.getAll("areas")) } });
-  await assignWaitingJobs(null);
-  revalidatePath("/admin/workers");
-}
-
-export async function updateWorkerSkillsAction(formData: FormData) {
-  await requireRole("ADMIN");
-  await db.user.update({ where: { id: str(formData, "id"), role: "WORKER" }, data: { skills: skillsValue(formData.getAll("skills")) } });
-  await assignWaitingJobs(null);
-  revalidatePath("/admin/workers");
 }
 
 export async function updateSiteAreaAction(formData: FormData) {

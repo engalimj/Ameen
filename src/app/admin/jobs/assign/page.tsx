@@ -17,7 +17,7 @@ export default async function AssignJobs({ searchParams }: { searchParams: Promi
     adminOptions(),
     openJobsByWorker(),
     db.job.findMany({
-      where: { assigneeId: null, status: { not: "COMPLETED" } },
+      where: { status: { not: "COMPLETED" }, OR: [{ assigneeId: null }, { assignee: { active: false } }] },
       include: { site: true, unit: true },
       orderBy: [{ priority: "desc" }, { createdAt: "asc" }],
     }),

@@ -4,6 +4,7 @@ import type { T } from "@/i18n";
 import { isOverdue } from "@/lib/constants";
 import { autoAssignAction, quickAssignAction } from "@/app/actions/admin";
 import { coversSite, siteArea } from "@/lib/areas";
+import { candidates, type NoCandidate } from "@/lib/candidates";
 import { riyadhInputValue, workerLabel } from "@/lib/options";
 import { Chip, StatusChip } from "./StatusChip";
 import { SubmitButton } from "./SubmitButton";
@@ -35,6 +36,7 @@ export function QuickAssignList({
       {jobs.map((job) => {
         const area = siteArea(job.site);
         const eligible = workers.filter((w) => coversSite(w, job.site));
+        const fit = candidates(workers, job.site, job.category);
         return (
         <li key={job.id} className="card flex flex-col gap-3 lg:flex-row lg:items-center">
           <Link href={`/admin/jobs/${job.id}`} className="min-w-0 flex-1">
@@ -65,18 +67,25 @@ export function QuickAssignList({
             <input name="scheduledFor" type="datetime-local" defaultValue={nextHour} className="input min-h-10 w-auto text-sm" aria-label={t("job.scheduledFor")} />
             <SubmitButton className="btn-primary btn min-h-10 text-sm">{t("admin.assignShort")}</SubmitButton>
           </form>
-          {area && eligible.length > 0 && (
+          {"workers" in fit && (
             <form action={autoAssignAction} className="flex justify-end">
               <input type="hidden" name="jobId" value={job.id} />
               <input type="hidden" name="back" value={back} />
               <SubmitButton className="btn-quiet btn min-h-8 px-2 text-xs text-sage-deep">{t("admin.auto")}</SubmitButton>
             </form>
           )}
-          {area && eligible.length === 0 && <p className="text-xs text-urgent-ink">{t("admin.noWorkerError")}</p>}
+          {!("workers" in fit) && <p className="text-xs text-urgent-ink">{whyWaiting(fit, t)}</p>}
           </div>
         </li>
         );
       })}
     </ul>
   );
+}
+
+/** Why auto-assign can't place a job, in words the team can act on. */
+export function whyWaiting(fit: NoCandidate, t: T) {
+  if (fit.reason === "NO_WORKERS") return t("why.NO_WORKERS");
+  if (fit.reason === "NO_AREA_COVER") return t("why.NO_AREA_COVER", { area: t(`area.${fit.area}` as never) });
+  return t("why.NO_SKILL", { category: t(`category.${fit.category}` as never), area: fit.area ? t(`area.${fit.area}` as never) : "—" });
 }
