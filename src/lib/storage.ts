@@ -3,9 +3,9 @@ import "server-only";
 // /api/files/<name>. In production, swap saveFile for a Saudi-region object
 // store (S3-compatible) and return its URL; nothing else needs to change.
 import { randomBytes } from "crypto";
-import { mkdir, writeFile } from "fs/promises";
+import { mkdir, readFile, writeFile } from "fs/promises";
 import path from "path";
-import { MEDIA_TYPES, baseType, isAudioUrl, isVideoUrl } from "./media";
+import { FILE_NAME, MEDIA_TYPES, MIME_BY_EXT, baseType, isAudioUrl, isVideoUrl } from "./media";
 
 export const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(process.cwd(), "uploads");
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
@@ -40,4 +40,17 @@ export async function saveFiles(files: FormDataEntryValue[], { allowVideo = fals
     }
   }
   return urls;
+}
+
+/** Read back a file saved by saveFile, from its /api/files/<name> URL. Null if missing. */
+export async function readSavedFile(url: string): Promise<File | null> {
+  const name = url.split("/").pop() ?? "";
+  if (!FILE_NAME.test(name)) return null;
+  try {
+    const bytes = await readFile(path.join(UPLOAD_DIR, name));
+    const ext = name.split(".").pop()!;
+    return new File([bytes], name, { type: MIME_BY_EXT[ext] ?? "application/octet-stream" });
+  } catch {
+    return null;
+  }
 }

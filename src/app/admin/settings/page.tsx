@@ -15,6 +15,8 @@ export default async function Settings() {
     { href: "/admin/setup", icon: "sliders", title: t("settings.setup"), sub: t("settings.setupSub") },
     { href: "/admin/schedules", icon: "calendar", title: t("nav.schedules"), sub: t("settings.schedulesSub") },
     { href: "/admin/leads", icon: "lead", title: t("nav.leads"), sub: t("settings.leadsSub"), badge: newLeads },
+    { href: "/admin/whatsapp", icon: "send", title: t("settings.whatsapp"), sub: t("settings.whatsappSub") },
+    { href: "/admin/prices", icon: "wallet", title: t("settings.prices"), sub: t("settings.pricesSub") },
     { href: "/admin/screens", icon: "eye", title: t("nav.screens"), sub: t("settings.screensSub") },
   ];
   return (
