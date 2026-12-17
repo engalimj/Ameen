@@ -68,6 +68,15 @@ and finishes. The owner approves, or sends it back with a reason, which reopens
 it. A failed item on an inspection creates a repair job automatically. Requests
 not started within 4 hours show as overdue to admin and owner.
 
+**Technicians.** `/admin/workers` lists every technician, with or without jobs, as
+cards: employee number, mobile (tap to call), company, areas, skills, language, and
+today / open / waiting-for-approval counts, with tabs for active and switched-off.
+"Add technician" is always at the top; "Edit details" opens `/admin/workers/<id>` to
+change anything, see their open jobs, or switch them off (nothing is deleted: they
+can't sign in, jobs they hadn't started go to others, and they can be switched back
+on). The add form keeps what was typed and shows any problem at the top; a number
+that belongs to a switched-off technician brings them back.
+
 **Specialties.** Every technician has one or more skills (AC, plumbing, electrical,
 cleaning, general maintenance), set on the workers page. A request with a category
 goes to the least busy technician in the area who has that skill. If nobody in the
