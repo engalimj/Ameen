@@ -452,11 +452,11 @@
       ],
       [
         "How do I know the work gets done?",
-        "Every job comes with before and after photos, and you approve it in the app. If it is not right, it goes back to the team."
+        "Each request goes straight to a technician with the right skill for your area, and anything not started within 4 hours is flagged late. Every job comes with before and after photos, and you approve it in the app. If it is not right, it goes back to the team."
       ],
       [
         "Do you work with individual residents?",
-        "No. We contract with the property owner or the owners' association for the whole building, from under 20 units to over 150. Residents then report issues from their phone, with no app to download."
+        "No. We contract with the property owner or the owners' association for the whole building, from under 20 units to over 150. Residents then report problems on Ameen's WhatsApp with a voice note, photo or video, with no app to download. They get the likely cause, what they can try themselves and an approximate cost, and a technician comes once they confirm."
       ]
     ],
     "proofTitle": "What owners say",
@@ -495,7 +495,7 @@
     ]
   },
   "legal": {
-    "updated": "Last updated: 19 November 2026",
+    "updated": "Last updated: 10 December 2026",
     "home": "Back to Ameen",
     "privacy": {
       "title": "Privacy policy",
@@ -503,7 +503,7 @@
       "sections": [
         [
           "What we collect",
-          "When you book a free inspection: your name, mobile number, city, property type, number of units and the services you are interested in. When you use the app: your phone number, language, the sites and units linked to you, requests you report, photos taken during jobs, and payment records."
+          "When you book a free inspection: your name, mobile number, city, property type, number of units and the services you are interested in. When you use the app: your phone number, language, the sites and units linked to you, requests you report (including voice notes, photos, videos and WhatsApp messages you send us), photos taken during jobs, and payment records."
         ],
         [
           "Why we use it",
@@ -511,7 +511,7 @@
         ],
         [
           "Who we share it with",
-          "Only with those who help us deliver the service: the field service companies who do the work at your site, our hosting and messaging providers (for example WhatsApp for reminders), and licensed payment gateways. We do not sell personal data."
+          "Only with those who help us deliver the service: the field service companies who do the work at your site, our hosting and messaging providers (for example WhatsApp for requests and reminders), AI service providers that turn voice notes into text and help us understand a reported problem (currently Anthropic and ElevenLabs, which may process data outside Saudi Arabia), and licensed payment gateways. We do not sell personal data."
         ],
         [
           "Where it is stored and for how long",

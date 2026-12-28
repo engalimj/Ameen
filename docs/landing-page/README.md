@@ -52,8 +52,10 @@ pre-launch checklist. Update it whenever the landing page changes.
 ## 7. Objection bullets (below the fold, most common first)
 
 1. Price and risk: "Is the inspection really free?" (also restates the 100 and 250 SAR plans)
-2. Trust: "How do I know the work gets done?"
-3. Fit: "Do you work with individual residents?"
+2. Trust: "How do I know the work gets done?" Each request goes straight to a technician with the right skill for the area, anything not started within 4 hours is flagged late, and every job has before and after photos the owner approves (updated 10 Dec 2026 for skill-based routing and the today board).
+3. Fit: "Do you work with individual residents?" Also answers the owner's next worry, "will residents keep calling me?": residents report on Ameen's WhatsApp by voice note, photo or video, get the likely cause, what they can try themselves and an approximate cost, and a technician comes only once they confirm (updated 10 Dec 2026 for the WhatsApp agent).
+
+The WhatsApp agent sits in bullet 3, not in the headline or hero, because the page's buyer is the owner or association and its one action is the free inspection. The agent is a reason to trust the service, not the thing they sign up for here. Before launch, confirm Ameen's WhatsApp number is live (Meta business verification); until then residents report from the web app, which the bullet still covers ("from their phone, no app to download" is true either way).
 
 This order is a first guess. Re-rank from real sales calls and WhatsApp questions once the pilot starts.
 
@@ -71,7 +73,7 @@ This order is a first guess. Re-rank from real sales calls and WhatsApp question
 ## 10. Legal
 
 - Pages: `/privacy` and `/terms`, linked under the form (consent wording) and in the footer.
-- Regulation: Saudi PDPL. Both pages are drafts and need a lawyer's review before launch; also contact is tryameen.sa@gmail.com and Instagram @tryameen.sa (confirmed by Ali); confirm whether to show the commercial registration number.
+- Regulation: Saudi PDPL. Both pages are drafts and need a lawyer's review before launch. The privacy policy now names voice notes, videos and WhatsApp messages, and the AI providers that process them (Anthropic and ElevenLabs, possibly outside Saudi Arabia); the cross-border transfer needs the lawyer's attention in particular; also contact is tryameen.sa@gmail.com and Instagram @tryameen.sa (confirmed by Ali); confirm whether to show the commercial registration number.
 
 ## Pre-launch checklist
 
@@ -85,13 +87,13 @@ This order is a first guess. Re-rank from real sales calls and WhatsApp question
 | Form asks only for what qualifies a lead | Done |
 | Forms with more than 5 fields are split into steps | Done (3 steps) |
 | One-line justification | Done |
-| 3 objection bullets below the fold, most common first | Done (order to confirm with real data) |
+| 3 objection bullets below the fold, most common first | Done (order to confirm with real data; bullets 2 and 3 updated 10 Dec 2026) |
 | Social proof only if needed, below everything else | Slot ready, empty until real proof exists |
 | Page is bare, no menus or distracting links | Done |
 | Page is as short as possible | Done |
 | Tested on a real phone and loads fast | Emulated iPhone 13 only; test on a real phone |
 | All images compressed | Done (SVG logo only) |
-| Privacy policy, terms and disclaimers linked | Done (drafts, need legal review) |
+| Privacy policy, terms and disclaimers linked | Done (drafts, need legal review; AI processing added 10 Dec 2026) |
 | Every element passes the one rule | Done |
 
 | Project details | |
